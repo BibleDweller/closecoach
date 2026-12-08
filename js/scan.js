@@ -135,8 +135,8 @@
       title: 'Scan a comp sheet', size: 'wide',
       sub: 'Take a clear photo of your pay table, flat and in good light. It is read on this phone and never uploaded.',
       body: `<div class="scan-in" id="scanIn"><div class="btn-row tight">
-          <label class="btn primary scan-pick">${CC.icon('copy')}Take a photo<input type="file" accept="image/*" capture="environment" class="vh-only" id="scanCam"></label>
-          <label class="btn scan-pick">${CC.icon('copy')}Choose a photo<input type="file" accept="image/*" class="vh-only" id="scanFile"></label></div>
+          <label class="btn primary scan-pick">${CC.icon('copy')}Take a photo<input type="file" accept="image/*" capture="environment" id="scanCam"></label>
+          <label class="btn scan-pick">${CC.icon('copy')}Choose a photo<input type="file" accept="image/*" id="scanFile"></label></div>
         <p class="hint">The first time, the text reader downloads with the app (about 10 MB) and is kept for next time.</p></div>
         <div id="scanOut" aria-live="polite"></div>`,
       actions: [
