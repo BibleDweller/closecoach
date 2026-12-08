@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloseCoach</title>
+<meta name="claude:search" content="CloseCoach is a sales workspace for commissioned reps: track leads and deals, build customer quotes, keep notes, see exactly what a comp plan pays, and run mock sales drills against a practice buyer. It adapts pipeline stages, pay rules, quote templates and objections to the kind of sales you do, such as solar, pest control, security, roofing, software, auto, insurance or real estate. Light aluminium-grey instrument look with a quota gauge and an orange pointer. Similar to a CRM, a commission calculator and a sales roleplay trainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-today" viewBox="0 0 24 24"><path d="M3.5 16a8.5 8.5 0 0 1 17 0"/><path d="M12 16l4.5-5.5"/><circle cx="12" cy="16" r="1.3"/><path d="M6 12.4l1 .7M12 7.5V9M18 12.4l-1 .7"/></symbol>
+    <symbol id="i-leads" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6"/><path d="M19 7.5v6M16 10.5h6"/></symbol>
+    <symbol id="i-sales" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.2"/><rect x="10" y="4" width="5" height="11" rx="1.2"/><rect x="17" y="4" width="4" height="7" rx="1.2"/></symbol>
+    <symbol id="i-quotes" viewBox="0 0 24 24"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5"/><path d="M9 12.5h7M9 16.5h7M9 8.5h2.5"/></symbol>
+    <symbol id="i-comp" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7"/><path d="M8.5 12h1.5M14 12h1.5M8.5 16h1.5M14 16h1.5"/></symbol>
+    <symbol id="i-drills" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M4 20h4L19.2 8.8a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l2 2"/></symbol>
+    <symbol id="i-profile" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5.5 4h3l1.8 4.6-2.2 1.4a11 11 0 0 0 5.9 5.9l1.4-2.2 4.6 1.8v3a2 2 0 0 1-2.1 2A16 16 0 0 1 3.5 6.1 2 2 0 0 1 5.5 4z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="1.5"/><path d="M7 14h10v7H7z"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 2"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4h10v17l-5-4-5 4z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 6"/><path d="M19 3v5h-5"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <aside class="side" aria-label="Main">
+    <a class="brand" href="#today" aria-label="CloseCoach home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#17181b"/><path d="M7 21.5a9 9 0 0 1 18 0" fill="none" stroke="#c9cbd0" stroke-width="1.6" stroke-linecap="round"/><path d="M9.4 15.6l1.1.8M16 12.4v1.4M22.6 15.6l-1.1.8" stroke="#c9cbd0" stroke-width="1.4" stroke-linecap="round"/><path d="M16 21.5l5.6-6.8" stroke="#ff4f00" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="21.5" r="2.1" fill="#ff4f00"/></svg>
+      <span>CloseCoach</span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#today" data-v="today"><svg class="i"><use href="#i-today"/></svg><span>Today</span></a>
+      <a href="#leads" data-v="leads"><svg class="i"><use href="#i-leads"/></svg><span>Leads</span></a>
+      <a href="#sales" data-v="sales"><svg class="i"><use href="#i-sales"/></svg><span data-term="deals">Sales</span></a>
+      <a href="#quotes" data-v="quotes"><svg class="i"><use href="#i-quotes"/></svg><span>Quotes</span></a>
+      <a href="#comp" data-v="comp"><svg class="i"><use href="#i-comp"/></svg><span>Comp</span></a>
+      <a href="#drills" data-v="drills"><svg class="i"><use href="#i-drills"/></svg><span>Drills</span></a>
+      <a href="#notes" data-v="notes"><svg class="i"><use href="#i-notes"/></svg><span>Notes</span></a>
+      <a href="#profile" data-v="profile" class="nav-profile"><svg class="i"><use href="#i-profile"/></svg><span>Your plan</span></a>
+    </nav>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+  <main class="main" id="main">
+    <div id="view"><div class="boot"><div class="boot-dial"></div><p id="bootMsg">Opening your workspace</p></div></div>
+  </main>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Main">
+  <a href="#today" data-v="today"><svg class="i"><use href="#i-today"/></svg><span>Today</span></a>
+  <a href="#leads" data-v="leads"><svg class="i"><use href="#i-leads"/></svg><span>Leads</span></a>
+  <a href="#sales" data-v="sales"><svg class="i"><use href="#i-sales"/></svg><span data-term="deals">Sales</span></a>
+  <a href="#comp" data-v="comp"><svg class="i"><use href="#i-comp"/></svg><span>Comp</span></a>
+  <a href="#drills" data-v="drills"><svg class="i"><use href="#i-drills"/></svg><span>Drills</span></a>
+  <button type="button" data-act="moreTabs" aria-label="More"><svg class="i"><use href="#i-grid"/></svg><span>More</span></button>
+</nav>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="js/core.js"></script>
+<script src="js/presets.js"></script>
+<script src="js/comp.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/gauge.js"></script>
+<script src="js/view-today.js"></script>
+<script src="js/view-leads.js"></script>
+<script src="js/view-sales.js"></script>
+<script src="js/view-quotes.js"></script>
+<script src="js/view-comp.js"></script>
+<script src="js/view-drills.js"></script>
+<script src="js/view-notes.js"></script>
+<script src="js/view-profile.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
