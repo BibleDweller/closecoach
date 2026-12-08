@@ -81,28 +81,34 @@
   CC.dailyPlan = () => {
     const pr = CC.state.profile, c = pr.comp, per = CC.period(c.period, 0), res = CC.compute(per), t = CC.ymd();
     const todays = CC.list('deals').filter(d => d.stage === 'won' && d.closeDate === t);
-    const today = todays.reduce((s, d) => s + CC.contrib(d, c.basis), 0);
+    /* Progress and target are commission dollars: what you make, not the customer's price */
+    const today = todays.reduce((s, d) => s + CC.baseComm(d), 0);
     const wd = Math.min(7, Math.max(1, CC.n(c.workDays) || 5));
     const workLeft = Math.max(1, Math.round((per.left + 1) * wd / 7));
     const quota = CC.n(c.quota);
-    const before = res.achieved - today;
-    const need = quota ? Math.max(0, quota - before) / workLeft : 0;
+    const beforeRev = res.achieved - todays.reduce((s, d) => s + CC.contrib(d, c.basis), 0);
+    const needRev = quota ? Math.max(0, quota - beforeRev) / workLeft : 0;
+    /* Commission per unit of your goal, from this period so far or your typical sale */
+    const typical = (c.products || []).find(p => p.name) || null;
+    const sd = typical ? CC.saleDefaults(typical) : null;
+    const rate = res.achieved > 0 ? res.earned / res.achieved : (typical && CC.contrib(sd, c.basis) > 0 ? CC.baseComm(sd, typical) / CC.contrib(sd, c.basis) : 0);
+    const need = needRev * rate;
     const fixed = CC.n(c.daily) > 0 ? CC.n(c.daily) : 0;
-    const target = fixed || (c.basis === 'count' ? Math.ceil(need * 10) / 10 : Math.ceil(need));
+    const target = fixed || Math.ceil(need);
     const pay = (CC.dailyEarnings(t, t)[t] || { amount: 0 }).amount;
-    return { per, res, today, todays, target, fixed, need, workLeft, pay, done: quota && res.achieved >= quota, basis: c.basis };
+    return { per, res, today, todays, target, fixed, need, workLeft, pay, done: quota && res.achieved >= quota, basis: 'money' };
   };
 
   function todayPanel() {
     const pr = CC.state.profile, T = CC.T(), dp = CC.dailyPlan(), word = CC.periodWord(dp.per.kind);
-    const lbl = v => CC.basisLabel(dp.basis, v);
+    const lbl = v => CC.money(v, { cents: false });
     const pct = dp.target ? Math.min(100, dp.today / dp.target * 100) : 0;
     let note;
     if (dp.done) note = `${T.quota} reached for the ${word}. Everything from here is extra.`;
-    else if (dp.fixed) note = Math.abs(dp.need - dp.fixed) / Math.max(1, dp.fixed) < 0.05 ? `Your daily target keeps you right on track for the ${word}.` : `To finish the ${word} on ${CC.lc(T.quota)}, you need ${lbl(dp.need)} a day for the ${CC.plural(dp.workLeft, 'work day')} left.`;
-    else note = `This target updates each day so you finish the ${word} on ${CC.lc(T.quota)}. ${CC.plural(dp.workLeft, 'work day')} left.`;
+    else if (dp.fixed) note = Math.abs(dp.need - dp.fixed) / Math.max(1, dp.fixed) < 0.05 ? `Your daily target keeps you right on track for the ${word}.` : `To finish the ${word} on ${CC.lc(T.quota)}, you need ${lbl(dp.need)} in commission a day for the ${CC.plural(dp.workLeft, 'work day')} left.`;
+    else note = `This target updates each day so you finish the ${word} on ${CC.lc(T.quota)}: ${lbl(dp.need)} in commission, ${CC.plural(dp.workLeft, 'work day')} left.`;
     return `<section class="panel today-p" aria-labelledby="tdH"><header class="ph"><h2 id="tdH">Today</h2><span class="ph-meta">${CC.money(dp.pay)} earned today</span></header>
-      ${dp.per.kind !== 'year' ? `<div class="dt"><span class="dt-v">${E(lbl(dp.today))}</span><span class="dt-of">of ${E(lbl(dp.target))} daily target</span></div>
+      ${dp.per.kind !== 'year' ? `<div class="dt"><span class="dt-v">${E(lbl(dp.today))}</span><span class="dt-of">of ${E(lbl(dp.target))} in commission today</span></div>
       <div class="dt-bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Daily target"><span style="width:${pct.toFixed(1)}%"></span></div>
       <p class="hint">${E(note)}</p>` : ''}
       ${pr.tally ? tally(dp) : `<p class="hint">Turn on the quick tally in Your plan to log each ${E(CC.lc(T.deal))} with one tap.</p>`}

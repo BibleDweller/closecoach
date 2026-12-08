@@ -20,13 +20,12 @@
     const pay = c.pay, word = CC.periodWord(c.period), wd = +pay.weekday || 0;
     const two = lastTwo(wd);
     const recent = pay.freq === 'biweek' ? (CC.paydays(CC.addDays(CC.ymd(), -13), CC.ymd(), pay).pop() || two[0]) : two[0];
-    const unit = c.basis === 'count' ? 'in ' + CC.lc(T.deals) : c.basis === 'qty' ? 'in units' : 'in $';
     return `<h3 class="h3">Your ${E(CC.lc(T.quota))}</h3>
       <div class="f4">
         ${CC.field(`${E(T.quota)} period`, `<select data-c="period" id="pc-period">${CC.opts(PERIODS, c.period)}</select>`)}
         ${CC.field('Measured in', `<select data-c="basis" id="pc-basis">${CC.opts(BASIS, c.basis)}</select>`)}
         ${CC.field(`${E(T.quota)} per ${word}`, `<input data-c="quota" id="pc-quota" inputmode="decimal" value="${E(c.quota)}">`)}
-        ${c.period !== 'year' ? CC.field(`Daily target <span class="opt">${E(unit)}, optional</span>`, `<input data-c="daily" id="pc-daily" inputmode="decimal" value="${E(c.daily || '')}" placeholder="Auto">`) : ''}
+        ${c.period !== 'year' ? CC.field('Daily commission target <span class="opt">$, optional</span>', `<input data-c="daily" id="pc-daily" inputmode="decimal" value="${E(c.daily || '')}" placeholder="Auto">`) : ''}
       </div>
       ${c.period !== 'year' ? `<p class="hint">Leave the daily target empty and CloseCoach sets one each day from what's left of your ${E(CC.lc(T.quota))}. ${CC.field('Days you work a week', `<select data-c="workDays" id="pc-wd">${CC.opts([3, 4, 5, 6, 7].map(n => ({ v: String(n), l: String(n) })), String(c.workDays || 5))}</select>`, 'inline-f')}</p>` : ''}
       <h3 class="h3">Paydays</h3>
@@ -68,10 +67,10 @@
       <label class="field p-name"><span class="lbl">Product</span><input data-f="name" value="${E(p.name)}"></label>
       <label class="field p-cat"><span class="lbl">Category <span class="opt">optional</span></span><input data-f="cat" list="catList" value="${E(p.cat || '')}" placeholder="Product"></label>
       <label class="field p-pay"><span class="lbl">Paid as</span><select data-f="pay">${CC.opts(Object.keys(CC.PAY).map(k => ({ v: k, l: CC.PAY[k].l })), p.pay)}</select></label>
-      <label class="field p-rate"><span class="lbl">${E(pay.rate)} <span class="opt">${E(pay.sym)}</span></span><input data-f="rate" inputmode="decimal" value="${E(p.rate)}"></label>
+      <label class="field p-rate"><span class="lbl">Your commission <span class="opt">${E(pay.sym)}</span></span><input data-f="rate" inputmode="decimal" value="${E(p.rate)}"></label>
       <label class="field p-split"><span class="lbl">You keep <span class="opt">%</span></span><input data-f="split" inputmode="decimal" value="${E(p.split == null || p.split === '' ? 100 : p.split)}"></label>
       <label class="field p-min"><span class="lbl">Minimum <span class="opt">$</span></span><input data-f="min" inputmode="decimal" value="${E(p.min || '')}" placeholder="None"></label>
-      <label class="field p-price"><span class="lbl">Typical price <span class="opt">per ${E(p.unit || 'unit')}${p.recurring ? ', monthly' : ''}</span></span><input data-f="price" inputmode="decimal" value="${E(p.price)}"></label>
+      <label class="field p-price"><span class="lbl">Customer pays <span class="opt">typical, per ${E(p.unit || 'unit')}${p.recurring ? ', monthly' : ''}</span></span><input data-f="price" inputmode="decimal" value="${E(p.price)}"></label>
       <label class="field p-qty"><span class="lbl">Typical size</span><input data-f="qty" inputmode="decimal" value="${E(p.qty)}"></label>
       <label class="field p-unit"><span class="lbl">Unit</span><input data-f="unit" value="${E(p.unit || '')}" placeholder="unit"></label>
       ${p.pay === 'pct_gross' ? `<label class="field p-gm"><span class="lbl">Typical margin <span class="opt">%</span></span><input data-f="gm" inputmode="decimal" value="${E(p.gm || '')}"></label>` : ''}
@@ -305,13 +304,13 @@
             <h3 class="h3">What you sell and what each one pays you</h3>
             <p class="hint">Add everything you sell${cats ? ', including add-ons and accessories' : ''}. Typical price is what one usually sells for, so CloseCoach can estimate your pay.</p>
             <div class="onb-prods${cats ? ' has-cat' : ''}">
-              <div class="onb-ph" aria-hidden="true"><span>Product</span>${cats ? '<span>Category</span>' : ''}<span>Paid as</span><span>Rate</span><span>Typical price</span><span>Pays you</span><span></span></div>
+              <div class="onb-ph" aria-hidden="true"><span>Product</span>${cats ? '<span>Category</span>' : ''}<span>Paid as</span><span>Your commission</span><span>Customer pays</span><span>You earn</span><span></span></div>
               ${c.products.map((p, i) => `<div class="onb-prod" data-i="${i}">
                 <input data-f="name" value="${E(p.name)}" aria-label="Product name" placeholder="Product name">
                 ${cats ? `<select data-f="cat" aria-label="Category">${CC.opts([...new Set([...(p.cat && !cats.includes(p.cat) ? [p.cat] : []), ...cats])], p.cat || cats[0])}</select>` : ''}
                 <select data-f="pay" aria-label="Paid as">${CC.opts(Object.keys(CC.PAY).map(k => ({ v: k, l: CC.PAY[k].l })), p.pay)}</select>
-                <label class="in-unit"><input data-f="rate" inputmode="decimal" value="${E(p.rate)}" aria-label="${E(CC.PAY[p.pay].rate)}"><span>${E(CC.PAY[p.pay].sym)}</span></label>
-                <label class="in-unit pre"><span>$</span><input data-f="price" inputmode="decimal" value="${E(p.price)}" aria-label="Typical price"></label>
+                <label class="in-unit"><input data-f="rate" inputmode="decimal" value="${E(p.rate)}" aria-label="Your commission, ${E(CC.PAY[p.pay].rate)}"><span>${E(CC.PAY[p.pay].sym)}</span></label>
+                <label class="in-unit pre"><span>$</span><input data-f="price" inputmode="decimal" value="${E(p.price)}" aria-label="Customer pays, typical"></label>
                 <span class="onb-ex" data-ex>${ex(p)}</span>
                 <button type="button" class="icon-btn sm" data-onbrm="${i}" aria-label="Remove ${E(p.name || 'product')}"${c.products.length < 2 ? ' disabled' : ''}>${CC.icon('x')}</button>
               </div>`).join('')}
