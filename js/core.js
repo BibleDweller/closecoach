@@ -61,11 +61,12 @@ window.CC = window.CC || {};
   CC.icon = (name, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
   /* ---------- terms of the chosen sales type ---------- */
-  CC.T = () => {
-    const t = (CC.state.profile && CC.state.profile.terms) || {};
+  CC.T = (pr = CC.state.profile) => {
+    const t = (pr && pr.terms) || {};
     return {
       deal: t.deal || 'Deal', deals: t.deals || 'Deals', customer: t.customer || 'Customer',
-      customers: t.customers || (t.customer ? t.customer + 's' : 'Customers'), won: t.won || 'Closed'
+      customers: t.customers || (t.customer ? t.customer + 's' : 'Customers'), won: t.won || 'Closed',
+      quota: t.quota || 'Quota'
     };
   };
   CC.lc = s => String(s || '').toLowerCase();
@@ -82,8 +83,10 @@ window.CC = window.CC || {};
   CC.toast = (msg, o = {}) => {
     const box = document.getElementById('toasts');
     if (!box) return;
+    if (o.key) box.querySelectorAll('.toast').forEach(x => { if (x.dataset.key === o.key) x.remove(); });
     const t = document.createElement('div');
     t.className = 'toast';
+    if (o.key) t.dataset.key = o.key;
     t.innerHTML = `<span></span>${o.undo ? '<button type="button" class="toast-btn">Undo</button>' : ''}`;
     t.firstChild.textContent = msg;
     box.appendChild(t);

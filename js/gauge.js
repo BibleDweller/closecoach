@@ -48,7 +48,7 @@
         s += `<path d="M${x(p)} ${yT}v${major ? 11 : 5}" class="${major ? 'tick-m' : 'tick'}"/>`;
         if (major && (!narrow || p % 100 === 0 || p === 50)) {
           const a = p === 0 ? 'start' : p >= max ? 'end' : 'middle';
-          s += txt(x(p), 90, p === 100 ? 'Quota' : p + '%', a, p === 100 ? 'tl strong' : 'tl');
+          s += txt(x(p), 90, p === 100 ? CC.T().quota : p + '%', a, p === 100 ? 'tl strong' : 'tl');
         }
       }
       s += `<path d="M${x(100)} 26V${yT + 11}" class="quota"/>`;
@@ -113,7 +113,7 @@
         const a = i === 0 ? 'start' : i === per.days ? 'end' : 'middle';
         s += txt(X(i), H - 8, i === last && per.current && i !== per.days && i !== 0 ? 'Today' : CC.fmtDate(dt, per.kind === 'year' ? { month: 'short' } : { month: 'short', day: 'numeric' }), a, 'tl');
       });
-      s += txt(W - m.r, Y(100) - 7, 'Quota', 'end', 'tl strong');
+      s += txt(W - m.r, Y(100) - 7, CC.T().quota, 'end', 'tl strong');
       host.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Attainment over the period compared with an even pace">${s}</svg>`;
     };
     CC.observe(host, draw);
@@ -126,9 +126,9 @@
     const proj = o.projected;
     const quotaTxt = res.quota ? `${CC.basisLabel(pr.comp.basis, res.achieved)} of ${CC.basisLabel(pr.comp.basis, res.quota)}` : CC.basisLabel(pr.comp.basis, res.achieved);
     return `<div class="readouts">
-      <div class="ro big"><span class="ro-l">${per.current ? 'Earned so far this ' + CC.periodWord(per.kind) : 'Earned in ' + E(per.label)}</span><span class="ro-v">${CC.money(res.total)}</span></div>
+      <div class="ro big"><span class="ro-l">${per.current ? 'Commission so far this ' + CC.periodWord(per.kind) : 'Commission in ' + E(per.label)}</span><span class="ro-v">${CC.money(res.earned)}</span>${res.basePay > 0 ? `<span class="ro-x">plus ${CC.money(per.current ? res.baseSoFar : res.basePay)} salary</span>` : ''}${res.draw > 0 ? `<span class="ro-x">${res.drawOwed > 0 ? `${CC.money(res.draw)} draw advance, ${CC.money(res.drawOwed)} not yet covered` : `${CC.money(res.draw)} draw covered`}</span>` : ''}</div>
       <div class="ro"><span class="ro-l">${E(T.won)}</span><span class="ro-v sm">${E(quotaTxt)}</span></div>
-      ${proj ? `<div class="ro"><span class="ro-l">On pace for</span><span class="ro-v sm">${CC.money(proj.total)}</span></div>` : ''}
+      ${proj ? `<div class="ro"><span class="ro-l">On pace for</span><span class="ro-v sm">${CC.money(proj.earned)}</span></div>` : ''}
       ${per.current ? `<div class="ro"><span class="ro-l">Left in ${E(per.label)}</span><span class="ro-v sm">${CC.plural(per.left, 'day')}</span></div>` : ''}
     </div>`;
   };

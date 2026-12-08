@@ -6,7 +6,12 @@
   CC.period = (kind, offset = 0) => {
     const ref = new Date();
     let y = ref.getFullYear(), m = ref.getMonth(), s, e, label;
-    if (kind === 'year') { y += offset; s = new Date(y, 0, 1); e = new Date(y, 11, 31); label = String(y); }
+    if (kind === 'week') {
+      const dow = (ref.getDay() + 6) % 7;
+      s = new Date(y, m, ref.getDate() - dow + offset * 7);
+      e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6);
+      label = 'Week of ' + s.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    } else if (kind === 'year') { y += offset; s = new Date(y, 0, 1); e = new Date(y, 11, 31); label = String(y); }
     else if (kind === 'quarter') {
       let q = Math.floor(m / 3) + offset;
       y += Math.floor(q / 4); q = ((q % 4) + 4) % 4;
@@ -20,7 +25,18 @@
     const elapsed = t < start ? 0 : t > end ? days : CC.daysBetween(start, t) + 1;
     return { kind, offset, start, end, label, days, elapsed, left: days - elapsed, current: t >= start && t <= end };
   };
-  CC.periodWord = k => ({ month: 'month', quarter: 'quarter', year: 'year' }[k] || 'month');
+  CC.periodWord = k => ({ week: 'week', month: 'month', quarter: 'quarter', year: 'year' }[k] || 'month');
+
+  /* The goal period that contains a date */
+  CC.periodOf = (kind, ymd) => {
+    const d = CC.parse(ymd), t = new Date();
+    let off;
+    if (kind === 'week') off = Math.floor(CC.daysBetween(CC.period('week', 0).start, ymd) / 7);
+    else if (kind === 'year') off = d.getFullYear() - t.getFullYear();
+    else if (kind === 'quarter') off = (d.getFullYear() - t.getFullYear()) * 4 + Math.floor(d.getMonth() / 3) - Math.floor(t.getMonth() / 3);
+    else off = (d.getFullYear() - t.getFullYear()) * 12 + d.getMonth() - t.getMonth();
+    return CC.period(kind, off);
+  };
 
   CC.product = id => {
     const ps = CC.state.profile.comp.products || [];
@@ -121,18 +137,26 @@
     const attain = quota ? cum / quota * 100 : 0;
     const count = won.length;
     const bonuses = (comp.bonuses || []).filter(b => n(b.at) > 0).map(b => {
-      const have = b.basis === 'pct' ? attain : count;
-      return { ...b, at: n(b.at), amount: n(b.amount), hit: have >= n(b.at) };
+      const at = n(b.at), have = b.basis === 'pct' ? attain : count;
+      let hitDate = null;
+      if (have >= at) {
+        for (let i = 0; i < lines.length; i++) {
+          if ((b.basis === 'pct' ? lines[i].after : i + 1) >= at) { hitDate = lines[i].d.closeDate || per.end; break; }
+        }
+      }
+      return { ...b, at, amount: n(b.amount), hit: have >= at, hitDate };
     }).sort((a, b) => (a.basis || '').localeCompare(b.basis || '') || a.at - b.at);
     const bonusTotal = bonuses.filter(b => b.hit).reduce((s, b) => s + b.amount, 0);
-    const basePay = n(comp.base) * ({ month: 1 / 12, quarter: 1 / 4, year: 1 }[comp.period] || 1 / 12);
+    const basePay = n(comp.base) * ({ week: 1 / 52, month: 1 / 12, quarter: 1 / 4, year: 1 }[comp.period] || 1 / 12);
+    const baseSoFar = per.current ? basePay * per.elapsed / per.days : per.offset < 0 ? basePay : 0;
     const variable = commission + spiffs + bonusTotal;
-    const draw = n(comp.draw);
-    const drawTopUp = draw > 0 ? Math.max(0, draw - variable) : 0;
-    const total = basePay + variable + drawTopUp;
+    /* A draw is an advance against commission: shown on its own, never counted as earnings */
+    const draw = comp.hasDraw ? n(comp.draw) : 0;
+    const drawOwed = draw > 0 ? Math.max(0, draw - variable) : 0;
+    const total = basePay + variable;
     const nextTier = tiers.find(t => t.at > attain && t.at > 0) || null;
     const nextBonus = bonuses.find(b => !b.hit) || null;
-    return { per, won, lines, quota, achieved: cum, attain, count, commission, baseCommission, accel: commission - baseCommission, spiffs, bonuses, bonusTotal, basePay, variable, draw, drawTopUp, total, tiers, nextTier, nextBonus, multNow: multAt(attain) };
+    return { per, won, lines, quota, achieved: cum, attain, count, commission, baseCommission, accel: commission - baseCommission, spiffs, bonuses, bonusTotal, basePay, baseSoFar, variable, earned: variable, draw, drawOwed, total, tiers, nextTier, nextBonus, multNow: multAt(attain) };
   };
 
   /* Run-rate projection: repeat this period's own mix of sales at the current pace */
@@ -170,6 +194,117 @@
       if (CC.compute(per, CC.synth(p, value, mid, per)).total >= target) hi = mid; else lo = mid;
     }
     return hi;
+  };
+
+  /* ---------- pay schedule: when paychecks land ---------- */
+  CC.PAYFREQ = [{ v: 'week', l: 'Every week' }, { v: 'biweek', l: 'Every two weeks' }, { v: 'semimonth', l: 'Twice a month (15th and last day)' }, { v: 'month', l: 'Once a month (last day)' }];
+  CC.WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  CC.paySched = () => (CC.state.profile.comp.pay || { freq: 'month', weekday: 5, last: '', lag: 0 });
+  /* The latest date with this weekday on or before a date */
+  CC.lastWeekday = (wd, from = CC.ymd()) => CC.addDays(from, -((CC.parse(from).getDay() - wd + 7) % 7));
+  const lastDay = (y, m) => CC.ymd(new Date(y, m + 1, 0));
+
+  CC.paydays = (from, to, p = CC.paySched()) => {
+    const out = [];
+    if (p.freq === 'week' || p.freq === 'biweek') {
+      const step = p.freq === 'week' ? 7 : 14;
+      const anchor = p.freq === 'biweek' && /^\d{4}-\d{2}-\d{2}$/.test(p.last || '') ? p.last : CC.lastWeekday(+p.weekday || 0);
+      let d = CC.addDays(anchor, Math.floor(CC.daysBetween(anchor, from) / step) * step);
+      while (d < from) d = CC.addDays(d, step);
+      for (; d <= to; d = CC.addDays(d, step)) out.push(d);
+      return out;
+    }
+    const a = CC.parse(from), b = CC.parse(to);
+    for (let y = a.getFullYear(), m = a.getMonth(); y < b.getFullYear() || (y === b.getFullYear() && m <= b.getMonth()); m === 11 ? (y++, m = 0) : m++) {
+      const days = p.freq === 'semimonth' ? [CC.ymd(new Date(y, m, 15)), lastDay(y, m)] : [lastDay(y, m)];
+      days.forEach(d => { if (d >= from && d <= to) out.push(d); });
+    }
+    return out;
+  };
+  /* The work days a payday covers: the period ending on payday */
+  CC.payPeriodOf = payday => {
+    const p = CC.paySched(), d = CC.parse(payday);
+    let start;
+    if (p.freq === 'week') start = CC.addDays(payday, -6);
+    else if (p.freq === 'biweek') start = CC.addDays(payday, -13);
+    else if (p.freq === 'semimonth') start = d.getDate() <= 15 ? CC.ymd(new Date(d.getFullYear(), d.getMonth(), 1)) : CC.ymd(new Date(d.getFullYear(), d.getMonth(), 16));
+    else start = CC.ymd(new Date(d.getFullYear(), d.getMonth(), 1));
+    return { payday, start, end: payday };
+  };
+  CC.nextPayday = (from = CC.ymd()) => CC.paydays(from, CC.addDays(from, 45))[0];
+  CC.prevPayday = (before = CC.ymd()) => CC.paydays(CC.addDays(before, -45), CC.addDays(before, -1)).pop();
+  /* Pay periods: `back` finished ones plus the current one, newest first */
+  CC.payPeriods = back => {
+    const out = [], next = CC.nextPayday();
+    if (!next) return out;
+    out.push(CC.payPeriodOf(next));
+    let d = next;
+    for (let i = 0; i < back; i++) { d = CC.prevPayday(d); if (!d) break; out.push(CC.payPeriodOf(d)); }
+    return out;
+  };
+
+  /* What each day earned: commission and spiffs on the day of the sale, bonuses on the day they were reached */
+  CC.dailyEarnings = (start, end) => {
+    const kind = CC.state.profile.comp.period, map = {};
+    const add = (day, pay, item) => { const e = map[day] || (map[day] = { amount: 0, items: [] }); e.amount += pay; e.items.push(item); };
+    let per = CC.periodOf(kind, start), guard = 0;
+    while (per.start <= end && guard++ < 400) {
+      const res = CC.compute(per);
+      res.lines.forEach(l => { const day = l.d.closeDate; if (day >= start && day <= end) add(day, l.comm + l.spiff, { d: l.d, pay: l.comm + l.spiff, mult: l.mult }); });
+      res.bonuses.forEach(b => { if (b.hit && b.hitDate >= start && b.hitDate <= end) add(b.hitDate, b.amount, { bonus: b, pay: b.amount }); });
+      per = CC.period(kind, per.offset + 1);
+    }
+    return map;
+  };
+  CC.sumDays = map => Object.values(map).reduce((s, e) => s + e.amount, 0);
+
+  /* Expected paycheck for a pay period: salary share plus what the covered days earned */
+  CC.payFor = pp => {
+    const pr = CC.state.profile, c = pr.comp, p = CC.paySched();
+    let range = pp;
+    if (p.lag) { const prev = CC.prevPayday(pp.payday); range = prev ? CC.payPeriodOf(prev) : pp; }
+    const commission = CC.sumDays(CC.dailyEarnings(range.start, range.end));
+    const base = n(c.base) / ({ week: 52, biweek: 26, semimonth: 24, month: 12 }[p.freq] || 12);
+    return { ...pp, range, commission, base, expected: base + commission };
+  };
+
+  /* Ideas for where the next sale pays most, for the current goal period */
+  const isExtra = p => /add-?on|accessor|warrant|protect/i.test((p && p.cat) || '');
+  CC.focusIdeas = per => {
+    const pr = CC.state.profile, ps = (pr.comp.products || []).filter(p => p.name), T = CC.T();
+    if (!ps.length || (!per.current && per.offset < 0)) return [];
+    const now = CC.compute(per);
+    const gain = extra => CC.compute(per, extra).variable - now.variable;
+    const ideas = [];
+    const one = ps.map(p => ({ p, g: gain(CC.synth(p, null, 1, per)) })).filter(x => x.g > 0).sort((a, b) => b.g - a.g);
+    if (!one.length) return [];
+    const best = one[0];
+    const gap = one.length > 1 ? best.g - one[1].g : 0;
+    ideas.push({ key: 'best', title: `One more ${best.p.name}`, gain: best.g, detail: one.length > 1 && gap >= 1 ? `Pays the most per ${CC.lc(T.deal)} right now, about ${CC.money(gap, { cents: false })} more than ${one[1].p.name}.` : `What one more typical ${CC.lc(T.deal)} adds to your pay this ${CC.periodWord(per.kind)}.` });
+
+    const mile = [];
+    if (now.nextBonus) mile.push({ kind: 'bonus', b: now.nextBonus, label: `the ${CC.money(now.nextBonus.amount)} bonus` });
+    if (now.nextTier) mile.push({ kind: 'tier', t: now.nextTier, label: `${CC.dec(now.nextTier.mult, 2)}× pay` });
+    mile.slice(0, 1).forEach(m => {
+      let k = null;
+      if (m.kind === 'bonus' && m.b.basis !== 'pct') k = Math.max(1, Math.ceil(m.b.at - now.count));
+      else {
+        const at = m.kind === 'bonus' ? m.b.at : m.t.at;
+        for (let i = 1; i <= 200; i++) if (CC.compute(per, CC.synth(best.p, null, i, per)).attain >= at) { k = i; break; }
+      }
+      if (!k || k > 60) return;
+      const g = gain(CC.synth(best.p, null, k, per)), plain = best.g * k, extra = g - plain;
+      if (extra < 25) return;
+      ideas.push({ key: 'mile', title: `Reach ${m.label}`, gain: extra, detail: `${CC.plural(k, 'more ' + CC.lc(T.deal), 'more ' + CC.lc(T.deals))} like your ${best.p.name} gets you there. That adds ${CC.money(extra, { cents: false })} on top of the ${CC.money(plain, { cents: false })} those ${CC.lc(k === 1 ? T.deal : T.deals)} pay anyway.` });
+    });
+
+    const extras = one.filter(x => isExtra(x.p));
+    const mains = now.won.filter(d => !isExtra(CC.product(d.productId))).length;
+    if (extras.length && mains >= 2) {
+      const ad = extras[0].p, k = Math.ceil(mains / 2), g = gain(CC.synth(ad, null, k, per));
+      ideas.push({ key: 'attach', title: `Add a ${ad.name} to half your ${CC.lc(T.deals)}`, gain: g, detail: `That's ${k} more, sold alongside the ${mains} ${CC.lc(T.deals)} you already have this ${CC.periodWord(per.kind)}.` });
+    }
+    return ideas.sort((a, b) => b.gain - a.gain).slice(0, 3);
   };
 
   /* Open pipeline: what open deals would pay at today's multiplier */

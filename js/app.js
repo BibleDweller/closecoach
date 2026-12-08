@@ -12,6 +12,7 @@
     const root = document.getElementById('view');
     CC.unobserveAll();
     clearInterval(CC._timerNoop);
+    if (CC.gateView) { CC.current = 'gate'; return CC.gateView(root); }
     if (!CC.state.profile) {
       document.body.classList.add('onboarding');
       CC.current = 'onboard';
@@ -43,12 +44,21 @@
     if (!f || !CC.state.profile) return;
     const pr = CC.state.profile, per = CC.period(pr.comp.period, 0), res = CC.compute(per);
     const w = Math.min(100, res.attain / 1.5);
-    f.innerHTML = `<a href="#comp" class="foot-g" aria-label="${E(per.label)}: ${CC.pct(res.attain)} of quota, ${CC.money(res.total)} earned">
-      <span class="fg-l">${E(per.label)}</span><span class="fg-v">${CC.money(res.total, { compact: true })}</span>
-      <span class="fg-bar"><span style="width:${w.toFixed(1)}%"></span><i style="left:${(100 / 1.5).toFixed(1)}%"></i></span><span class="fg-p">${CC.pct(res.attain)} of quota</span></a>
+    f.innerHTML = `<a href="#comp" class="foot-g" aria-label="${E(per.label)}: ${CC.pct(res.attain)} of ${CC.lc(CC.T().quota)}, ${CC.money(res.earned)} earned">
+      <span class="fg-l">${E(per.label)}</span><span class="fg-v">${CC.money(res.earned, { compact: true })}</span>
+      <span class="fg-bar"><span style="width:${w.toFixed(1)}%"></span><i style="left:${(100 / 1.5).toFixed(1)}%"></i></span><span class="fg-p">${CC.pct(res.attain)} of ${CC.lc(CC.T().quota)}</span></a>
       <span class="fg-type">${E(CC.preset(pr.typeId).name)}</span>
-      ${CC.store.note || CC.store.stale ? `<span class="fg-note">${E(CC.store.stale ? 'Showing saved copy. Reconnecting.' : CC.store.note)}</span>` : ''}`;
+      ${CC.store.note || CC.store.stale ? `<span class="fg-note">${E(CC.store.stale ? 'Showing saved copy. Reconnecting.' : CC.store.note)}</span>` : ''}
+      ${CC.pwa && CC.pwa.can() ? `<button type="button" class="side-btn" id="installBtn" data-act="installApp">${CC.icon('plus')}Install app</button>` : ''}
+      ${acctLine()}`;
   };
+  function acctLine() {
+    const c = CC.cloud;
+    if (!c || !c.on) return '';
+    if (c.user) return `<div class="fg-acct"><span class="fg-em" title="${E(c.user.email || '')}">${E(c.user.email || 'Signed in')}</span><button type="button" class="link-btn" data-act="signOut">Sign out</button></div>`;
+    if (CC.store.guest) return `<div class="fg-acct"><span class="fg-em">Saved on this device</span><button type="button" class="link-btn" data-act="cloudJoin">Sign in to sync</button></div>`;
+    return '';
+  }
   CC.syncShell = () => {
     if (!CC.state.profile) return;
     const T = CC.T();
@@ -56,11 +66,18 @@
     CC.syncFoot();
   };
 
-  CC.act.moreTabs = el => CC.menu(el, [
-    { label: 'Quotes', icon: 'quotes', run: () => go('quotes') },
-    { label: 'Notes', icon: 'notes', run: () => go('notes') },
-    { label: 'Your plan', icon: 'profile', run: () => go('profile') }
-  ]);
+  CC.act.moreTabs = el => {
+    const c = CC.cloud, extra = [];
+    if (CC.pwa && CC.pwa.can()) extra.push({ label: 'Install app', icon: 'plus', run: () => CC.pwa.install() });
+    if (c && c.on && c.user) extra.push({ label: 'Sign out', icon: 'left', run: () => c.signOut() });
+    else if (c && c.on && CC.store.guest) extra.push({ label: 'Sign in to sync', icon: 'profile', run: () => CC.act.cloudJoin() });
+    CC.menu(el, [
+      { label: 'Quotes', icon: 'quotes', run: () => go('quotes') },
+      { label: 'Notes', icon: 'notes', run: () => go('notes') },
+      { label: 'Your plan', icon: 'profile', run: () => go('profile') },
+      ...(extra.length ? ['-', ...extra] : [])
+    ]);
+  };
   function go(v) { CC._navByUser = true; if (location.hash === '#' + v) CC.render(); else location.hash = v; }
 
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) CC._navByUser = true; });
@@ -75,7 +92,7 @@
     pending = false;
     const y = window.scrollY; CC.syncShell(); CC.render(); window.scrollTo(0, y);
   }, 120);
-  CC.store.onChange(() => refresh());
+  CC.store.onChange(kind => { if (CC.state.profile && (kind === 'profile' || kind === 'cloud')) CC.state.profile = migrate(CC.state.profile); refresh(); });
   document.addEventListener('focusout', () => { if (pending) setTimeout(refresh, 400); });
 
   /* Optional capabilities: AI buyer, dictation, voice */
@@ -95,17 +112,21 @@
     loadCaps();
     await CC.store.init((state, err) => {
       if (!msg) return;
+      if (state === 'loading') msg.textContent = 'Loading your data';
       if (state === 'slow') msg.textContent = 'Still connecting to your saved data. It will open as soon as it arrives.';
       if (state === 'error') msg.textContent = 'Your saved data could not be reached. Reload the page to try again.';
     });
     if (CC.state.profile) { CC.state.profile = migrate(CC.state.profile); }
     CC.syncShell();
     CC.render();
+    if (CC.cloud && CC.cloud.afterBoot) CC.cloud.afterBoot();
+    if (CC.pwa) CC.pwa.init();
   }
   function migrate(pr) {
     const base = CC.profileFrom(pr.typeId || 'custom', pr);
     const out = { ...base, ...pr };
-    out.comp = { ...base.comp, ...(pr.comp || {}) };
+    const pc = { ...(pr.comp || {}) };
+    out.comp = CC.normComp({ ...base.comp, ...pc, hasDraw: pc.hasDraw != null ? !!pc.hasDraw : CC.n(pc.draw) > 0, pay: pc.pay || base.comp.pay });
     ['stages', 'leadStatuses', 'leadSources', 'activity'].forEach(k => { if (!Array.isArray(out[k]) || !out[k].length) out[k] = base[k]; });
     out.terms = { ...base.terms, ...(pr.terms || {}) };
     out.quote = { ...base.quote, ...(pr.quote || {}) };

@@ -54,7 +54,7 @@
       const tot = c.items.reduce((s, d) => s + CC.n(d.value), 0);
       return `<section class="col ${c.cls || ''}" data-stage="${E(c.key)}" aria-label="${E(c.label)}">
         <header class="col-h"><h2>${E(c.label)}</h2><span class="col-n">${c.items.length}</span><span class="col-v">${CC.money(tot, { compact: true })}</span></header>
-        <div class="col-b">${c.items.map(card).join('') || '<p class="col-empty">Drop here</p>'}</div>
+        <div class="col-b">${c.items.slice(0, 30).map(card).join('') || '<p class="col-empty">Drop here</p>'}${c.items.length > 30 ? `<button type="button" class="more-link" data-act="salesMode" data-v="closed">${c.items.length - 30} more in Closed</button>` : ''}</div>
       </section>`;
     }).join('')}</div>`;
   }

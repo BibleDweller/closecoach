@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9eaec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CloseCoach">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>CloseCoach</title>
 <meta name="claude:search" content="CloseCoach is a sales workspace for commissioned reps: track leads and deals, build customer quotes, keep notes, see exactly what a comp plan pays, and run mock sales drills against a practice buyer. It adapts pipeline stages, pay rules, quote templates and objections to the kind of sales you do, such as solar, pest control, security, roofing, software, auto, insurance or real estate. Light aluminium-grey instrument look with a quota gauge and an orange pointer. Similar to a CRM, a commission calculator and a sales roleplay trainer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,10 +88,13 @@
 </nav>
 <div id="toasts" aria-live="polite"></div>
 
+<script src="config.js"></script>
 <script src="js/core.js"></script>
 <script src="js/presets.js"></script>
 <script src="js/comp.js"></script>
 <script src="js/store.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/pwa.js"></script>
 <script src="js/sample.js"></script>
 <script src="js/gauge.js"></script>
 <script src="js/view-today.js"></script>

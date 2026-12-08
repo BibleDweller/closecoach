@@ -130,7 +130,7 @@
       terms: { deal: 'Job', deals: 'Jobs', customer: 'Homeowner', customers: 'Homeowners', won: 'Completed' },
       activity: [{ k: 'doors', l: 'Doors knocked' }, { k: 'insp', l: 'Inspections' }, { k: 'est', l: 'Estimates given' }, { k: 'adj', l: 'Adjuster meetings' }],
       comp: {
-        period: 'month', quota: 120000, basis: 'value', base: 0, draw: 2500,
+        period: 'month', quota: 120000, basis: 'value', base: 0, draw: 0,
         tiers: [{ at: 100, mult: 1.25 }],
         bonuses: [{ at: 150, amount: 2000, basis: 'pct' }],
         products: [
@@ -165,7 +165,7 @@
       terms: { deal: 'Deal', deals: 'Deals', customer: 'Account', customers: 'Accounts', won: 'Closed won' },
       activity: [{ k: 'dials', l: 'Dials' }, { k: 'connects', l: 'Connects' }, { k: 'meetings', l: 'Meetings booked' }, { k: 'demos', l: 'Demos held' }],
       comp: {
-        period: 'quarter', quota: 180000, basis: 'value', base: 85000, draw: 0,
+        period: 'quarter', quota: 180000, basis: 'value', base: 0, draw: 0,
         tiers: [{ at: 100, mult: 1.5 }, { at: 125, mult: 2 }],
         bonuses: [],
         products: [
@@ -199,7 +199,7 @@
       terms: { deal: 'Deal', deals: 'Deals', customer: 'Customer', customers: 'Customers', won: 'Delivered' },
       activity: [{ k: 'ups', l: 'Ups' }, { k: 'calls', l: 'Phone calls' }, { k: 'appts', l: 'Appointments' }, { k: 'drives', l: 'Test drives' }],
       comp: {
-        period: 'month', quota: 14, basis: 'count', base: 0, draw: 2000,
+        period: 'month', quota: 14, basis: 'count', base: 0, draw: 0,
         tiers: [],
         bonuses: [{ at: 10, amount: 500, basis: 'count' }, { at: 15, amount: 1000, basis: 'count' }, { at: 20, amount: 2000, basis: 'count' }],
         products: [
@@ -233,7 +233,7 @@
       terms: { deal: 'Policy', deals: 'Policies', customer: 'Client', customers: 'Clients', won: 'Bound' },
       activity: [{ k: 'dials', l: 'Dials' }, { k: 'convos', l: 'Conversations' }, { k: 'quotes', l: 'Quotes given' }, { k: 'apps', l: 'Applications' }],
       comp: {
-        period: 'month', quota: 25000, basis: 'value', base: 36000, draw: 0,
+        period: 'month', quota: 25000, basis: 'value', base: 0, draw: 0,
         tiers: [{ at: 100, mult: 1.2 }],
         bonuses: [{ at: 20, amount: 500, basis: 'count' }],
         products: [
@@ -298,6 +298,44 @@
       ]
     },
     {
+      id: 'retail', name: 'Retail', blurb: 'In-store sales on commission: products, add-ons and accessories.', paidOn: 'Percent of each sale, more on add-ons',
+      terms: { deal: 'Sale', deals: 'Sales', customer: 'Customer', customers: 'Customers', won: 'Sold', quota: 'Goal' },
+      activity: [{ k: 'helped', l: 'Customers helped' }, { k: 'demos', l: 'Demos' }, { k: 'offers', l: 'Add-ons offered' }, { k: 'follow', l: 'Follow-ups' }],
+      categories: ['Product', 'Add-on', 'Accessory'],
+      tally: true,
+      comp: {
+        period: 'month', quota: 40000, basis: 'value', base: 0, draw: 0, workDays: 5,
+        pay: { freq: 'biweek' },
+        tiers: [{ at: 100, mult: 1.25 }],
+        bonuses: [],
+        products: [
+          { id: 'item', name: 'Product sale', cat: 'Product', pay: 'pct', rate: 3, price: 900, qty: 1, unit: 'item' },
+          { id: 'plan', name: 'Protection plan', cat: 'Add-on', pay: 'pct', rate: 15, price: 180, qty: 1, unit: 'plan' },
+          { id: 'acc', name: 'Accessory', cat: 'Accessory', pay: 'pct', rate: 8, price: 45, qty: 1, unit: 'item' },
+          { id: 'card', name: 'Store card approval', cat: 'Add-on', pay: 'flat', rate: 10, price: 0, qty: 1, unit: 'approval' }
+        ]
+      },
+      stages: ['Browsing', 'Demo', 'Deciding', 'On hold'],
+      leadStatuses: ['New', 'Follow up', 'Waiting on stock', 'Bought elsewhere'],
+      leadSources: ['Walk-in', 'Phone', 'Online', 'Referral', 'Repeat customer'],
+      quote: { title: 'Price quote', valid: 7, terms: 'Prices are good through the date above while stock lasts. Delivery and installation are quoted separately unless listed.' },
+      scenarios: [
+        { id: 're-look', title: '"Just looking"', level: 'Easy', setting: 'Saturday afternoon, busy floor. A shopper is comparing two models side by side.', persona: 'Priya, 34, researched online and is wary of being upsold', goal: 'Turn "just looking" into a conversation, find the need and close on the right model.', opener: "I'm just looking, thanks.", concerns: ['I saw this cheaper online.', 'Do I really need the more expensive one?', 'I want to check one more store first.'], hold: "I'll probably come back this weekend." },
+        { id: 're-addon', title: 'Offering the protection plan', level: 'Medium', setting: 'At the register. The customer has said yes to the main purchase.', persona: 'Marcus, 41, just bought a $1,200 laptop and wants to get going', goal: 'Offer the protection plan and an accessory without putting the sale at risk.', opener: "Great, let's just ring it up.", concerns: ['Those warranties are a rip-off.', 'It already comes with a manufacturer warranty.', "I'll just get a case online."], hold: 'Just the laptop, thanks.' },
+        { id: 're-price', title: 'Price match pressure', level: 'Hard', setting: "Weekday evening. The customer shows you a competitor's price on their phone.", persona: 'Denise, 52, knows exactly what she wants and wants the lowest price', goal: 'Hold the value, use what you can offer and close today.', opener: 'The store across town has this for $150 less. Can you match it?', concerns: ["If you can't match it, I'll just order it from them.", 'What else can you throw in?', 'Why is yours more expensive?'], hold: "I'll think about it and maybe order online." }
+      ],
+      objections: [
+        { id: 're1', text: "I'm just looking.", tactic: 'Agree, then ask about the use', answer: 'Perfect, take your time. So I can point you to the right ones, what will you mostly use it for?' },
+        { id: 're2', text: 'I can get it cheaper online.', tactic: 'Compare the whole purchase', answer: "You might. Let's compare the whole thing: setup, returns, and someone here to help if it breaks. If it's still cheaper, I'll tell you." },
+        { id: 're3', text: "I don't need the protection plan.", tactic: 'Ask what a repair would cost', answer: "Most people don't, until something breaks. What would a repair or a replacement cost you out of pocket? The plan covers that for a small part of it." },
+        { id: 're4', text: 'I need to ask my partner.', tactic: 'Include them now', answer: 'Makes sense. Want to call or video them? I can show them both options while you are here.' },
+        { id: 're5', text: "I'll come back later.", tactic: 'Find out what is holding them', answer: "Sure. Is it the price, the model or the timing? If it's stock or this week's price, I'd hate for you to miss it." },
+        { id: 're6', text: "That's more than I wanted to spend.", tactic: 'Find the budget, then show the best fit', answer: 'Thanks for telling me. What did you have in mind? Let me show you the best one at that price and what you would give up.' },
+        { id: 're7', text: 'Can you do any better on the price?', tactic: 'Trade instead of discounting', answer: 'Let me see what I can do. If I can include setup or an accessory, would you take it home today?' },
+        { id: 're8', text: "I'll get the accessories somewhere else.", tactic: 'Show fit and convenience', answer: 'You can. These are made for this model and you will have them before you leave. Want me to set it up so it is ready to use?' }
+      ]
+    },
+    {
       id: 'custom', name: 'Something else', blurb: 'Set up your own products, stages and pay.', paidOn: 'Whatever your plan says',
       terms: { deal: 'Deal', deals: 'Deals', customer: 'Customer', customers: 'Customers', won: 'Closed' },
       activity: [{ k: 'calls', l: 'Calls' }, { k: 'convos', l: 'Conversations' }, { k: 'meetings', l: 'Meetings' }, { k: 'proposals', l: 'Proposals' }],
@@ -322,7 +360,7 @@
 
   CC.PAY = {
     flat: { l: 'Flat per sale', rate: 'Amount', sym: '$' },
-    pct: { l: '% of contract value', rate: 'Rate', sym: '%' },
+    pct: { l: '% of sale price', rate: 'Rate', sym: '%' },
     pct_gross: { l: '% of gross profit', rate: 'Rate', sym: '%' },
     per_unit: { l: 'Per unit sold', rate: 'Per unit', sym: '$' },
     multiple: { l: 'Multiple of monthly', rate: 'Multiple', sym: '×' },
@@ -331,6 +369,18 @@
 
   CC.CURRENCIES = ['USD', 'CAD', 'GBP', 'EUR', 'AUD', 'NZD', 'MXN', 'INR', 'ZAR', 'BRL', 'PHP'];
 
+  /* Fill in plan fields added over time so older saved plans keep working */
+  CC.normComp = c => {
+    c.hasDraw = c.hasDraw != null ? !!c.hasDraw : CC.n(c.draw) > 0;
+    if (c.daily == null) c.daily = 0;
+    if (!c.workDays) c.workDays = 5;
+    const pay = c.pay || {};
+    const freq = ['week', 'biweek', 'semimonth', 'month'].includes(pay.freq) ? pay.freq : 'month';
+    c.pay = { freq, weekday: pay.weekday != null ? +pay.weekday : 5, last: pay.last || '', lag: pay.lag ? 1 : 0 };
+    (c.products || []).forEach(p => { if (p.cat == null) p.cat = ''; });
+    return c;
+  };
+
   /* Build a fresh profile from a preset */
   CC.profileFrom = (presetId, keep = {}) => {
     const p = CC.preset(presetId);
@@ -338,12 +388,13 @@
       typeId: p.id,
       name: keep.name || '', company: keep.company || '', currency: keep.currency || 'USD',
       terms: CC.clone(p.terms),
-      comp: CC.clone(p.comp),
+      comp: CC.normComp(CC.clone(p.comp)),
+      tally: !!p.tally,
       stages: [...p.stages],
       leadStatuses: [...p.leadStatuses],
       leadSources: [...p.leadSources],
       activity: CC.clone(p.activity),
-      quote: CC.clone(p.quote),
+      quote: { logo: '', ...CC.clone(p.quote) },
       customScenarios: keep.customScenarios || [],
       customObjections: keep.customObjections || [],
       reps: keep.reps || {},

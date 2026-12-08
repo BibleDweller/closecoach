@@ -55,34 +55,91 @@
     root.innerHTML = `
       <header class="vh"><div><h1>Quotes</h1><p class="sub">${CC.plural(qs.length, 'quote')}, ${sent.length} waiting on an answer${acc + dec ? `, ${CC.pct(acc / (acc + dec) * 100)} accepted` : ''}.</p></div>
       <div class="vh-a"><button type="button" class="btn primary" data-act="newQuote">${CC.icon('plus')}New quote</button></div></header>
-      <section class="panel flush">${qs.length ? `<div class="tbl-wrap"><table class="tbl stack tf"><thead><tr><th>Number</th><th>${E(T.customer)}</th><th>Date</th><th>Status</th><th class="num">Due at signing</th>${anyMo ? '<th class="num">Monthly</th>' : ''}</tr></thead><tbody>
+      <section class="panel flush">${qs.length ? `<div class="tbl-wrap"><table class="tbl stack tf"><thead><tr><th>Number</th><th>${E(T.customer)}</th><th>Date</th><th>Status</th><th class="num">Due today</th>${anyMo ? '<th class="num">Due monthly</th>' : ''}</tr></thead><tbody>
         ${qs.map(q => { const t = CC.quoteTotals(q); return `<tr><td><button type="button" class="cell-link" data-act="openQuote" data-id="${E(q.id)}">${E(q.number)}</button></td><td>${E(q.customer || 'No name yet')}${q.company ? `<span class="cell-sub">${E(q.company)}</span>` : ''}</td><td>${E(CC.fmtDate(q.date))}</td><td><span class="status s-${E(q.status)}">${statusL(q.status)}</span></td><td class="num">${CC.money(t.total)}</td>${anyMo ? `<td class="num">${t.monthly ? CC.money(t.monthly, { cents: true }) : ''}</td>` : ''}</tr>`; }).join('')}
       </tbody></table></div>` : `<div class="empty"><p>No quotes yet. Build one from a lead, a ${E(CC.lc(T.deal))}, or from scratch. Your products and prices fill in for you.</p><button type="button" class="btn primary" data-act="newQuote">${CC.icon('plus')}Build a quote</button></div>`}</section>`;
   }
 
+  const long = d => CC.fmtDate(d, { month: 'short', day: 'numeric', year: 'numeric' });
+  const amt = v => CC.money(v, { cents: Math.round(v * 100) % 100 !== 0 });
+
+  /* The customer's copy: what they get, what each costs, due today and due monthly */
   function paper(q) {
-    const pr = CC.state.profile, t = CC.quoteTotals(q);
+    const pr = CC.state.profile, t = CC.quoteTotals(q), logo = pr.quote && pr.quote.logo;
     const from = pr.company || pr.name || 'Your company';
-    const rows = (q.items || []).filter(it => it.desc || CC.n(it.price)).map(it => {
-      const a = CC.n(it.qty) * CC.n(it.price);
-      return `<tr><td>${E(it.desc || 'Item')}${it.recurring ? ' <span class="pp-mo">monthly</span>' : ''}</td><td class="num">${CC.dec(it.qty, 2)}${it.unit ? ' ' + E(it.unit) : ''}</td><td class="num">${CC.money(it.price, { cents: CC.n(it.price) % 1 !== 0 })}</td><td class="num">${CC.money(a, { cents: a % 1 !== 0 })}${it.recurring ? '/mo' : ''}</td></tr>`;
+    const items = (q.items || []).filter(it => it.desc || CC.n(it.price));
+    const showQty = items.some(it => CC.n(it.qty) !== 1);
+    const rows = items.map(it => {
+      const qty = CC.n(it.qty), a = qty * CC.n(it.price);
+      return `<tr><td><span class="pp-item">${E(it.desc || 'Item')}</span>${showQty && qty !== 1 ? `<span class="pp-each">${CC.dec(qty, 2)}${it.unit ? ' ' + E(it.unit) : ''} at ${amt(it.price)}${it.recurring ? ' a month' : ' each'}</span>` : ''}</td>
+        <td class="num pp-when">${it.recurring ? 'Monthly' : 'Today'}</td><td class="num">${amt(a)}${it.recurring ? '<span class="pp-mo">/mo</span>' : ''}</td></tr>`;
     }).join('');
-    return `<div class="pp-head"><div><div class="pp-co">${E(from)}</div>${pr.company && pr.name ? `<div class="pp-rep">${E(pr.name)}</div>` : ''}</div>
-      <div class="pp-doc"><div class="pp-title">${E((pr.quote && pr.quote.title) || 'Quote')}</div><dl><dt>No.</dt><dd>${E(q.number)}</dd><dt>Date</dt><dd>${E(CC.fmtDate(q.date, { month: 'short', day: 'numeric', year: 'numeric' }))}</dd><dt>Valid until</dt><dd>${E(CC.fmtDate(q.valid, { month: 'short', day: 'numeric', year: 'numeric' }))}</dd></dl></div></div>
+    const notes = [];
+    if (t.disc || t.moDisc) notes.push(`Includes ${amt(t.disc + t.moDisc)} in savings`);
+    if (t.taxOne || t.taxMo) notes.push(`Includes ${CC.dec(q.tax, 3)}% tax`);
+    return `<div class="pp-head"><div class="pp-from">${logo ? `<img class="pp-logo" src="${E(logo)}" alt="${E(from)}">` : ''}${logo && !pr.company ? '' : `<div class="pp-co">${E(from)}</div>`}${pr.name && (pr.company || logo) ? `<div class="pp-rep">${E(pr.name)}</div>` : ''}</div>
+      <div class="pp-doc"><div class="pp-title">${E((pr.quote && pr.quote.title) || 'Quote')}</div><dl><dt>No.</dt><dd>${E(q.number)}</dd><dt>Date</dt><dd>${E(long(q.date))}</dd>${q.valid ? `<dt>Good until</dt><dd>${E(long(q.valid))}</dd>` : ''}</dl></div></div>
       <div class="pp-to"><div class="pp-l">Prepared for</div><div class="pp-name">${E(q.customer || 'Customer name')}</div>${[q.company, q.address, q.email, q.phone].filter(Boolean).map(x => `<div>${E(x)}</div>`).join('')}</div>
-      <table class="pp-items"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">Add a line item</td></tr>'}</tbody></table>
-      <div class="pp-tot">
-        ${t.one ? `<div><span>Subtotal</span><span>${CC.money(t.one)}</span></div>` : ''}
-        ${t.disc ? `<div><span>Discount${q.discountType === 'pct' ? ' ' + CC.dec(q.discount, 2) + '%' : ''}</span><span>−${CC.money(t.disc)}</span></div>` : ''}
-        ${t.taxOne ? `<div><span>Tax ${CC.dec(q.tax, 3)}%</span><span>${CC.money(t.taxOne)}</span></div>` : ''}
-        ${t.one ? `<div class="pp-grand"><span>Total due</span><span>${CC.money(t.total)}</span></div>` : ''}
-        ${t.mo ? `<div class="${t.one ? '' : 'pp-grand'}"><span>Monthly${t.moDisc ? ' after discount' : ''}</span><span>${CC.money(t.monthly, { cents: true })}/mo</span></div>` : ''}
-        ${t.mo && t.one ? `<div class="pp-fy"><span>First-year value</span><span>${CC.money(t.firstYear)}</span></div>` : ''}
-        ${t.mo && !t.one ? `<div class="pp-fy"><span>Annual value</span><span>${CC.money(t.firstYear)}</span></div>` : ''}
+      <table class="pp-items"><thead><tr><th>What you're getting</th><th class="num">Paid</th><th class="num">Price</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="muted">Add what they are buying</td></tr>'}</tbody></table>
+      <div class="pp-due">
+        <div class="pp-box"><span class="pp-bl">Due today</span><span class="pp-bv">${amt(t.total)}</span></div>
+        <div class="pp-box${t.monthly ? '' : ' none'}"><span class="pp-bl">Due monthly</span><span class="pp-bv">${t.monthly ? `${amt(t.monthly)}<small>/mo</small>` : 'None'}</span></div>
       </div>
+      ${notes.length ? `<p class="pp-note">${E(notes.join('. '))}.</p>` : ''}
       ${q.terms ? `<div class="pp-terms">${E(q.terms)}</div>` : ''}
       <div class="pp-sign"><div><span></span>Accepted by</div><div><span></span>Date</div></div>`;
   }
+
+  /* What the rep earns on a quote: only ever shown in the editor */
+  CC.quoteComm = q => {
+    let sum = 0;
+    (q.items || []).forEach(it => {
+      const p = it.productId && (CC.state.profile.comp.products || []).find(x => x.id === it.productId);
+      if (!p) return;
+      const qty = CC.n(it.qty) || 1, line = qty * CC.n(it.price);
+      const sale = { productId: p.id, qty, monthly: it.recurring ? line : 0, value: it.recurring ? line * 12 : line };
+      sale.gross = sale.value * CC.n(p.gm) / 100;
+      sum += CC.baseComm(sale, p);
+    });
+    return sum;
+  };
+
+  /* Shrink an uploaded logo to a small PNG data URL */
+  CC.logoFromFile = file => new Promise((res, rej) => {
+    if (!/^image\//.test(file.type)) return rej(new Error('Choose an image file: PNG, JPG or SVG.'));
+    if (file.size > 8e6) return rej(new Error('That image is over 8 MB. Choose a smaller one.'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const w0 = img.naturalWidth || 360, h0 = img.naturalHeight || 120;
+      const k = Math.min(1, 720 / w0, 240 / h0);
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w0 * k)); cv.height = Math.max(1, Math.round(h0 * k));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      res(cv.toDataURL('image/png'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('That image could not be read. Try a PNG or JPG.')); };
+    img.src = url;
+  });
+
+  /* Full-screen customer view of a quote */
+  CC.act.quotePreview = () => {
+    const q = cur(); if (!q) return;
+    const prev = document.activeElement;
+    const v = document.createElement('div');
+    v.className = 'cust-view';
+    v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Quote as your customer sees it');
+    v.innerHTML = `<div class="cv-bar"><span class="cv-t">Customer view</span><span class="cv-s">Only what your ${E(CC.lc(CC.T().customer))} sees. Hand them the screen or print it.</span>
+      <span class="cv-a">${CC.framed ? '' : `<button type="button" class="btn sm" data-cv="print">${CC.icon('print')}Print</button>`}<button type="button" class="btn sm primary" data-cv="close">Done</button></span></div>
+      <div class="cv-scroll"><div class="paper cv-paper">${paper(q)}</div></div>`;
+    document.body.appendChild(v);
+    document.body.classList.add('locked', 'previewing');
+    const close = () => { v.remove(); document.body.classList.remove('previewing'); if (!document.querySelector('.scrim')) document.body.classList.remove('locked'); document.removeEventListener('keydown', key, true); if (prev && prev.focus) prev.focus(); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', key, true);
+    v.addEventListener('click', e => { const b = e.target.closest('[data-cv]'); if (!b) return; if (b.dataset.cv === 'close') close(); else { try { window.print(); } catch (_) { CC.toast('Printing is not available here. Use Copy as text.'); } } });
+    v.querySelector('[data-cv="close"]').focus();
+  };
 
   CC.quoteText = q => {
     const pr = CC.state.profile, t = CC.quoteTotals(q);
@@ -90,77 +147,96 @@
     L.push(`${(pr.quote && pr.quote.title) || 'Quote'} ${q.number}`);
     L.push(`From: ${[pr.name, pr.company].filter(Boolean).join(', ') || 'Your company'}`);
     L.push(`For: ${[q.customer, q.company].filter(Boolean).join(', ')}`);
-    L.push(`Date: ${CC.fmtDate(q.date, { month: 'short', day: 'numeric', year: 'numeric' })}, valid until ${CC.fmtDate(q.valid, { month: 'short', day: 'numeric', year: 'numeric' })}`);
+    L.push(`Date: ${long(q.date)}${q.valid ? `, good until ${long(q.valid)}` : ''}`);
     L.push('');
     (q.items || []).filter(it => it.desc || CC.n(it.price)).forEach(it => {
       const a = CC.n(it.qty) * CC.n(it.price);
-      L.push(`- ${it.desc}: ${CC.dec(it.qty, 2)}${it.unit ? ' ' + it.unit : ''} x ${CC.money(it.price, { cents: true })} = ${CC.money(a, { cents: true })}${it.recurring ? ' per month' : ''}`);
+      L.push(`- ${it.desc}${CC.n(it.qty) !== 1 ? ` (${CC.dec(it.qty, 2)}${it.unit ? ' ' + it.unit : ''} at ${CC.money(it.price, { cents: true })})` : ''}: ${CC.money(a, { cents: true })}${it.recurring ? ' a month' : ''}`);
     });
     L.push('');
-    if (t.disc) L.push(`Discount: -${CC.money(t.disc, { cents: true })}`);
-    if (t.taxOne) L.push(`Tax: ${CC.money(t.taxOne, { cents: true })}`);
-    if (t.one) L.push(`Total due: ${CC.money(t.total, { cents: true })}`);
-    if (t.mo) L.push(`Monthly: ${CC.money(t.monthly, { cents: true })}`);
+    L.push(`Due today: ${CC.money(t.total, { cents: true })}`);
+    if (t.mo) L.push(`Due monthly: ${CC.money(t.monthly, { cents: true })}`);
+    if (t.taxOne || t.taxMo) L.push(`Includes ${CC.dec(q.tax, 3)}% tax`);
     if (q.terms) { L.push(''); L.push(q.terms); }
     return L.join('\n');
   };
 
   function itemRow(it, i) {
     return `<div class="qi" data-i="${i}">
-      <input class="qi-d" data-f="desc" value="${E(it.desc)}" placeholder="Description" aria-label="Description, line ${i + 1}">
-      <input class="qi-q" data-f="qty" inputmode="decimal" value="${E(it.qty)}" aria-label="Quantity, line ${i + 1}">
-      <input class="qi-p" data-f="price" inputmode="decimal" value="${E(it.price)}" aria-label="Unit price, line ${i + 1}">
-      <label class="qi-m" title="Billed monthly"><input type="checkbox" data-f="recurring"${it.recurring ? ' checked' : ''}><span>Monthly</span></label>
-      <button type="button" class="icon-btn sm" data-rm="${i}" aria-label="Remove line ${i + 1}">${CC.icon('x')}</button>
+      <input class="qi-d" data-f="desc" value="${E(it.desc)}" placeholder="What they're getting" aria-label="Item ${i + 1}">
+      <input class="qi-q" data-f="qty" inputmode="decimal" value="${E(it.qty)}" aria-label="Quantity, item ${i + 1}">
+      <label class="in-unit pre qi-p"><span>$</span><input data-f="price" inputmode="decimal" value="${E(it.price)}" aria-label="Price each, item ${i + 1}"></label>
+      <select class="qi-m" data-f="recurring" aria-label="When item ${i + 1} is paid">${CC.opts([{ v: '0', l: 'Today' }, { v: '1', l: 'Monthly' }], it.recurring ? '1' : '0')}</select>
+      <button type="button" class="icon-btn sm" data-rm="${i}" aria-label="Remove item ${i + 1}">${CC.icon('x')}</button>
     </div>`;
   }
 
   function editor(root, q) {
     const pr = CC.state.profile, T = CC.T();
     const leads = CC.list('leads').sort((a, b) => a.name.localeCompare(b.name));
+    const hasDisc = CC.n(q.discount) > 0;
+    const more = !!(q.email || q.phone || q.address);
     root.innerHTML = `
       <header class="vh"><div><button type="button" class="back" data-act="quotesBack">${CC.icon('left')}All quotes</button><h1>${E(q.number)}</h1><p class="sub" id="qSaved">${E((pr.quote && pr.quote.title) || 'Quote')} for ${E(q.customer || 'a new ' + CC.lc(T.customer))}</p></div>
         <div class="vh-a"><select id="qStatus" class="sel-pill" aria-label="Quote status">${CC.opts(STATUS, q.status)}</select>
-        <button type="button" class="btn" data-act="quoteCopy">${CC.icon('copy')}Copy as text</button>
-        ${CC.framed ? '' : `<button type="button" class="btn" data-act="quotePrint">${CC.icon('print')}Print</button>`}
-        <button type="button" class="btn primary" data-act="quoteToDeal">${q.dealId && CC.state.deals[q.dealId] ? 'Open ' + E(CC.lc(T.deal)) : 'Make it a ' + E(CC.lc(T.deal))}</button>
+        <button type="button" class="btn primary" data-act="quotePreview">Preview as ${E(CC.lc(T.customer))}</button>
+        <button type="button" class="btn" data-act="quoteToDeal">${q.dealId && CC.state.deals[q.dealId] ? 'Open ' + E(CC.lc(T.deal)) : 'Make it a ' + E(CC.lc(T.deal))}</button>
         <button type="button" class="icon-btn" data-act="quoteMenu" aria-label="More">${CC.icon('more')}</button></div></header>
       <div class="q-edit">
         <form class="panel form q-form" id="qForm" novalidate>
-          <h2>${E(T.customer)}</h2>
+          <h2>Who it's for</h2>
           ${leads.length ? CC.field('Fill from a lead', `<select id="qLead"><option value="">Choose a lead</option>${CC.opts(leads.map(l => ({ v: l.id, l: l.name })), '')}</select>`) : ''}
           <div class="f2">
             ${CC.field('Name', `<input name="customer" id="q-customer" value="${E(q.customer)}" autocomplete="off">`)}
             ${CC.field('Company <span class="opt">optional</span>', `<input name="company" id="q-company" value="${E(q.company)}" autocomplete="off">`)}
-            ${CC.field('Email', `<input name="email" id="q-email" type="email" value="${E(q.email)}" autocomplete="off">`)}
-            ${CC.field('Phone', `<input name="phone" id="q-phone" type="tel" value="${E(q.phone)}" autocomplete="off">`)}
           </div>
-          ${CC.field('Address', `<input name="address" id="q-address" value="${E(q.address)}" autocomplete="off">`)}
-          <h2>Line items</h2>
-          <div class="qi-head" aria-hidden="true"><span>Description</span><span>Qty</span><span>Unit price</span><span></span><span></span></div>
+          <details class="more"${more ? ' open' : ''}><summary>Email, phone and address</summary>
+            <div class="f2">
+              ${CC.field('Email', `<input name="email" id="q-email" type="email" value="${E(q.email)}" autocomplete="off">`)}
+              ${CC.field('Phone', `<input name="phone" id="q-phone" type="tel" value="${E(q.phone)}" autocomplete="off">`)}
+            </div>
+            ${CC.field('Address', `<input name="address" id="q-address" value="${E(q.address)}" autocomplete="off">`)}
+          </details>
+          <h2>What they're getting</h2>
+          <div class="qi-head" aria-hidden="true"><span>Item</span><span>Qty</span><span>Price each</span><span>Paid</span><span></span></div>
           <div id="qItems">${q.items.map(itemRow).join('')}</div>
-          <div class="qi-add"><button type="button" class="btn sm" id="qAddLine">${CC.icon('plus')}Blank line</button>
-            <select id="qAddProd" class="sel-pill" aria-label="Add a product"><option value="">Add a product</option>${CC.opts(pr.comp.products.map(p => ({ v: p.id, l: p.name })), '')}</select></div>
-          <div class="f3">
-            ${CC.field('Discount', `<span class="in-group"><input name="discount" id="q-discount" inputmode="decimal" value="${E(q.discount || '')}"><select name="discountType" id="q-dtype" aria-label="Discount type">${CC.opts([{ v: 'amt', l: '$' }, { v: 'pct', l: '%' }], q.discountType)}</select></span>`)}
-            ${CC.field('Tax %', `<input name="tax" id="q-tax" inputmode="decimal" value="${E(q.tax || '')}">`)}
-            ${CC.field('Valid until', `<input name="valid" id="q-valid" type="date" value="${E(q.valid)}">`)}
-          </div>
-          ${CC.field('Terms', `<textarea name="terms" id="q-terms" rows="3">${E(q.terms)}</textarea>`)}
+          <div class="qi-add"><select id="qAddProd" class="sel-pill" aria-label="Add one of your products"><option value="">Add a product</option>${CC.opts(pr.comp.products.map(p => ({ v: p.id, l: p.name + (p.cat ? ` (${p.cat})` : '') })), '')}</select>
+            <button type="button" class="btn sm" id="qAddLine">${CC.icon('plus')}Something else</button></div>
+          <div class="q-sum" id="qSum"></div>
+          <details class="more"${hasDisc || CC.n(q.tax) ? ' open' : ''}><summary>Tax, expiry date and terms</summary>
+            <div class="f3">
+              ${CC.field('Tax <span class="opt">%</span>', `<input name="tax" id="q-tax" inputmode="decimal" value="${E(q.tax || '')}" placeholder="None">`)}
+              ${CC.field('Good until', `<input name="valid" id="q-valid" type="date" value="${E(q.valid)}">`)}
+              ${hasDisc ? CC.field('Savings', `<span class="in-group"><input name="discount" id="q-discount" inputmode="decimal" value="${E(q.discount || '')}"><select name="discountType" id="q-dtype" aria-label="Savings type">${CC.opts([{ v: 'amt', l: '$' }, { v: 'pct', l: '%' }], q.discountType)}</select></span>`) : ''}
+            </div>
+            ${CC.field('Terms', `<textarea name="terms" id="q-terms" rows="3">${E(q.terms)}</textarea>`)}
+          </details>
         </form>
-        <div class="q-paper"><div class="paper" id="paper">${paper(q)}</div></div>
+        <div class="q-paper"><div class="q-paper-l">What your ${E(CC.lc(T.customer))} sees</div><div class="paper" id="paper">${paper(q)}</div></div>
       </div>`;
     const form = root.querySelector('#qForm');
-    const saveSoon = () => { CC.put('quotes', q, { delay: 600 }); root.querySelector('#paper').innerHTML = paper(q); };
-    const readTop = () => { const f = CC.formData(form); ['customer', 'company', 'email', 'phone', 'address', 'terms', 'valid', 'discountType'].forEach(k => (q[k] = f[k] || '')); q.discount = CC.n(f.discount); q.tax = CC.n(f.tax); };
+    const sum = () => {
+      const t = CC.quoteTotals(q), c = CC.quoteComm(q);
+      root.querySelector('#qSum').innerHTML = `<div><span class="ro-l">Due today</span><span class="ro-v sm">${amt(t.total)}</span></div>
+        <div><span class="ro-l">Due monthly</span><span class="ro-v sm">${t.monthly ? amt(t.monthly) : 'None'}</span></div>
+        <div class="q-you"><span class="ro-l">You'd earn</span><span class="ro-v sm money">${CC.money(c)}</span><span class="q-only">Only you see this</span></div>`;
+    };
+    const saveSoon = () => { CC.put('quotes', q, { delay: 600 }); root.querySelector('#paper').innerHTML = paper(q); sum(); };
+    const readTop = () => {
+      const f = CC.formData(form);
+      ['customer', 'company', 'email', 'phone', 'address', 'terms', 'valid'].forEach(k => (q[k] = f[k] || ''));
+      if (hasDisc) { q.discount = CC.n(f.discount); q.discountType = f.discountType || 'amt'; }
+      q.tax = CC.n(f.tax);
+    };
     const readItems = () => {
       root.querySelectorAll('.qi').forEach(r => {
         const it = q.items[+r.dataset.i];
         if (!it) return;
-        it.desc = r.querySelector('[data-f=desc]').value; it.qty = CC.n(r.querySelector('[data-f=qty]').value); it.price = CC.n(r.querySelector('[data-f=price]').value); it.recurring = r.querySelector('[data-f=recurring]').checked;
+        it.desc = r.querySelector('[data-f=desc]').value; it.qty = CC.n(r.querySelector('[data-f=qty]').value); it.price = CC.n(r.querySelector('[data-f=price]').value); it.recurring = r.querySelector('[data-f=recurring]').value === '1';
       });
     };
     const redrawItems = () => { root.querySelector('#qItems').innerHTML = q.items.map(itemRow).join(''); };
+    sum();
     form.addEventListener('input', () => { readTop(); readItems(); saveSoon(); });
     form.addEventListener('change', () => { readTop(); readItems(); saveSoon(); });
     form.addEventListener('submit', e => e.preventDefault());
@@ -177,6 +253,7 @@
       const l = CC.state.leads[ql.value]; if (!l) return;
       Object.assign(q, { customer: l.name, company: l.company || '', email: l.email || '', phone: l.phone || '', address: l.address || '', leadId: l.id });
       ['customer', 'company', 'email', 'phone', 'address'].forEach(k => (root.querySelector('#q-' + k).value = q[k]));
+      if (q.email || q.phone || q.address) form.querySelector('details.more').open = true;
       saveSoon();
     };
     root.querySelector('#qStatus').onchange = e => { q.status = e.target.value; CC.put('quotes', q); CC.toast('Marked ' + statusL(q.status).toLowerCase()); };
@@ -199,6 +276,8 @@
   CC.act.quoteMenu = el => {
     const q = cur(); if (!q) return;
     CC.menu(el, [
+      { label: 'Copy as text', icon: 'copy', run: () => CC.copy(CC.quoteText(q), 'Quote copied. Paste it into a text or email.') },
+      ...(CC.framed ? [] : [{ label: 'Print', icon: 'print', run: () => CC.act.quotePrint() }]),
       { label: 'Duplicate', icon: 'copy', run: () => { const pr = CC.state.profile; const c = CC.clone(q); c.id = CC.uid('q'); c.number = 'Q-' + (pr.quoteSeq || 1001); pr.quoteSeq = (pr.quoteSeq || 1001) + 1; CC.saveProfile(); c.status = 'draft'; c.date = CC.ymd(); c.dealId = ''; delete c.created; CC.put('quotes', c); CC.ui.quotes.id = c.id; CC.render(); CC.toast('Duplicated as ' + c.number); } },
       '-',
       { label: 'Delete quote', icon: 'trash', danger: true, run: async () => { if (!(await CC.confirm({ title: 'Delete ' + q.number + '?', text: 'The quote and its line items will be removed.' }))) return; const prev = CC.del('quotes', q.id); CC.ui.quotes.id = null; CC.render(); CC.toast('Quote deleted', { undo: () => { CC.put('quotes', prev); CC.render(); } }); } }

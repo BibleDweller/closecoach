@@ -2,7 +2,7 @@
    Opened on its own: this browser's localStorage. */
 (function () {
   const CC = window.CC;
-  const KINDS = ['leads', 'deals', 'quotes', 'notes', 'drills', 'activity'];
+  const KINDS = ['leads', 'deals', 'quotes', 'notes', 'drills', 'activity', 'paychecks'];
   const LSKEY = 'closecoach:v1';
   const S = CC.state = { profile: null };
   KINDS.forEach(k => (S[k] = {}));
@@ -12,6 +12,7 @@
   const store = CC.store = { mode: 'memory', db: null, base: '', stale: false, note: '', dead: false };
   let changed = () => { };
   store.onChange = fn => (changed = fn);
+  store.emit = kind => changed(kind);
 
   /* ---------- local mode ---------- */
   let lsOK = true;
@@ -58,6 +59,7 @@
   }
   function persist(kind, id, delay) {
     if (store.mode === 'local') return lsSave();
+    if (store.mode === 'cloud') return CC.cloud.write(kind, id, delay);
     if (store.mode !== 'db') return;
     const path = pathOf(kind, id);
     const send = () => {
@@ -90,14 +92,14 @@
     persist('profile', 'profile', o.delay);
   };
   /* Send anything still waiting on a typing pause, e.g. when the page is hidden */
-  CC.flushAll = () => { [...timers.values()].forEach(t => t.send()); if (store.mode === 'local') lsSave.now && lsSave.now(); };
+  CC.flushAll = () => { [...timers.values()].forEach(t => t.send()); if (store.mode === 'local') lsSave.now && lsSave.now(); if (store.mode === 'cloud') CC.cloud.flush(); };
   window.addEventListener('pagehide', () => CC.flushAll());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') CC.flushAll(); });
 
   /* ---------- boot ---------- */
   store.init = async status => {
     const hasClaude = !!(window.claude && typeof window.claude.use === 'function');
-    if (!hasClaude) return initLocal('');
+    if (!hasClaude) return CC.cloud && CC.cloud.on ? CC.cloud.start(status) : initLocal('');
     let db = null, user = null, id = null;
     try { [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) { }
     try { id = user ? await user.id() : null; } catch (e) { }
@@ -105,6 +107,9 @@
     return initDb(db, id, status);
   };
 
+  store.initLocal = initLocal;
+  store.readLocal = lsLoad;
+  store.LSKEY = LSKEY;
   function initLocal(why) {
     store.mode = 'local';
     const d = lsLoad();
@@ -174,5 +179,6 @@
     if (store.mode === 'db') { store.db.doc(store.base + '/profile').delete().catch(() => { }); }
     S.profile = null;
     if (store.mode === 'local') { try { localStorage.removeItem(LSKEY); } catch (e) { } }
+    if (store.mode === 'cloud') CC.cloud.write('profile', 'profile', 0);
   };
 })();

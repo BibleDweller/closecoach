@@ -26,13 +26,13 @@
   function paceFinding(res) {
     const per = res.per;
     if (!res.quota) return 'Your year so far';
-    if (!per.current) return `Finished ${per.label} at ${CC.pct(res.attain)} of quota`;
+    if (!per.current) return `Finished ${per.label} at ${CC.pct(res.attain)} of ${CC.lc(CC.T().quota)}`;
     const expected = per.elapsed / per.days * 100;
     const diff = res.attain - expected;
-    if (res.attain >= 100) return `Quota hit with ${CC.plural(per.left, 'day')} to spare`;
+    if (res.attain >= 100) return `${CC.T().quota} hit with ${CC.plural(per.left, 'day')} to spare`;
     if (diff >= 2) return `${CC.dec(diff, 0)} points ahead of pace`;
     if (diff <= -2) return `${CC.dec(-diff, 0)} points behind pace`;
-    return 'Right on pace for quota';
+    return `Right on pace for your ${CC.lc(CC.T().quota)}`;
   }
 
   function counters() {
@@ -76,6 +76,92 @@
     clearTimeout(CC._ctrT);
     CC._ctrT = setTimeout(() => { const f = document.querySelector('#ctrPanel'); if (f && CC.current === 'today') { f.innerHTML = counters(); } }, 1200);
   };
+
+  /* ---------- daily target: tied to the goal for the period ---------- */
+  CC.dailyPlan = () => {
+    const pr = CC.state.profile, c = pr.comp, per = CC.period(c.period, 0), res = CC.compute(per), t = CC.ymd();
+    const todays = CC.list('deals').filter(d => d.stage === 'won' && d.closeDate === t);
+    const today = todays.reduce((s, d) => s + CC.contrib(d, c.basis), 0);
+    const wd = Math.min(7, Math.max(1, CC.n(c.workDays) || 5));
+    const workLeft = Math.max(1, Math.round((per.left + 1) * wd / 7));
+    const quota = CC.n(c.quota);
+    const before = res.achieved - today;
+    const need = quota ? Math.max(0, quota - before) / workLeft : 0;
+    const fixed = CC.n(c.daily) > 0 ? CC.n(c.daily) : 0;
+    const target = fixed || (c.basis === 'count' ? Math.ceil(need * 10) / 10 : Math.ceil(need));
+    const pay = (CC.dailyEarnings(t, t)[t] || { amount: 0 }).amount;
+    return { per, res, today, todays, target, fixed, need, workLeft, pay, done: quota && res.achieved >= quota, basis: c.basis };
+  };
+
+  function todayPanel() {
+    const pr = CC.state.profile, T = CC.T(), dp = CC.dailyPlan(), word = CC.periodWord(dp.per.kind);
+    const lbl = v => CC.basisLabel(dp.basis, v);
+    const pct = dp.target ? Math.min(100, dp.today / dp.target * 100) : 0;
+    let note;
+    if (dp.done) note = `${T.quota} reached for the ${word}. Everything from here is extra.`;
+    else if (dp.fixed) note = Math.abs(dp.need - dp.fixed) / Math.max(1, dp.fixed) < 0.05 ? `Your daily target keeps you right on track for the ${word}.` : `To finish the ${word} on ${CC.lc(T.quota)}, you need ${lbl(dp.need)} a day for the ${CC.plural(dp.workLeft, 'work day')} left.`;
+    else note = `This target updates each day so you finish the ${word} on ${CC.lc(T.quota)}. ${CC.plural(dp.workLeft, 'work day')} left.`;
+    return `<section class="panel today-p" aria-labelledby="tdH"><header class="ph"><h2 id="tdH">Today</h2><span class="ph-meta">${CC.money(dp.pay)} earned today</span></header>
+      ${dp.per.kind !== 'year' ? `<div class="dt"><span class="dt-v">${E(lbl(dp.today))}</span><span class="dt-of">of ${E(lbl(dp.target))} daily target</span></div>
+      <div class="dt-bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Daily target"><span style="width:${pct.toFixed(1)}%"></span></div>
+      <p class="hint">${E(note)}</p>` : ''}
+      ${pr.tally ? tally(dp) : `<p class="hint">Turn on the quick tally in Your plan to log each ${E(CC.lc(T.deal))} with one tap.</p>`}
+    </section>`;
+  }
+
+  function tally(dp) {
+    const pr = CC.state.profile, T = CC.T();
+    const ps = (pr.comp.products || []).filter(p => p.name);
+    const count = id => dp.todays.filter(d => d.productId === id).length;
+    const log = dp.todays.slice().sort((a, b) => (b.created || 0) - (a.created || 0));
+    const hasTally = log.some(d => d.tally);
+    return `<div class="tally" aria-label="Quick tally">${ps.map(p => `<div class="tl-row">
+        <span class="tl-n">${E(p.name)}${p.cat ? `<small>${E(p.cat)}</small>` : ''}</span>
+        <button type="button" class="icon-btn sm" data-act="tallyDec" data-p="${E(p.id)}" aria-label="Remove one ${E(p.name)}" ${dp.todays.some(d => d.tally && d.productId === p.id) ? '' : 'disabled'}>−</button>
+        <span class="tl-c" aria-live="polite">${count(p.id)}</span>
+        <button type="button" class="btn sm primary" data-act="tallyInc" data-p="${E(p.id)}" aria-label="Log one ${E(p.name)}">${CC.icon('plus')}</button></div>`).join('')}</div>
+      <div class="tl-h"><h3>Today's log</h3><button type="button" class="btn sm" data-act="tallyUndo" ${hasTally ? '' : 'disabled'}>${CC.icon('redo')}Undo last</button></div>
+      ${log.length ? `<ul class="tl-log">${log.slice(0, 12).map(d => {
+        const p = CC.product(d.productId);
+        return `<li><button type="button" class="row-main" data-act="openDeal" data-id="${E(d.id)}"><span class="tl-t">${E(d.created ? new Date(d.created).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '')}</span><span class="r-t">${E(p ? p.name : d.name)}</span><span class="r-s">${CC.money(d.value)}</span></button><span class="r-pay">${CC.money(CC.baseComm(d), { cents: false })}</span></li>`;
+      }).join('')}</ul>${log.length > 12 ? `<a class="more-link" href="#sales">${log.length - 12} more today</a>` : ''}` : `<p class="empty-s">Tap + each time you sell something. It counts toward your goal and your pay right away.</p>`}`;
+  }
+
+  const todaysTally = pid => CC.list('deals').filter(d => d.tally && d.stage === 'won' && d.closeDate === CC.ymd() && (!pid || d.productId === pid)).sort((a, b) => (b.created || 0) - (a.created || 0));
+  CC.act.tallyInc = el => {
+    const p = CC.product(el.dataset.p);
+    if (!p) return;
+    const d = CC.put('deals', { name: 'Walk-in', ...CC.saleDefaults(p), stage: 'won', closeDate: CC.ymd(), tally: true });
+    CC.toast(`${p.name} logged, pays ${CC.money(CC.baseComm(d), { cents: false })}`, { key: 'tally', undo: () => { CC.del('deals', d.id); CC.render(); } });
+    CC.render();
+  };
+  CC.act.tallyDec = el => {
+    const d = todaysTally(el.dataset.p)[0];
+    if (!d) return;
+    CC.del('deals', d.id);
+    CC.toast(`Removed one ${(CC.product(d.productId) || {}).name || CC.lc(CC.T().deal)}`, { key: 'tally', undo: () => { CC.put('deals', d); CC.render(); } });
+    CC.render();
+  };
+  CC.act.tallyUndo = () => {
+    const d = todaysTally()[0];
+    if (!d) return;
+    CC.del('deals', d.id);
+    CC.toast(`Undid ${(CC.product(d.productId) || {}).name || 'the last entry'}`, { key: 'tally', undo: () => { CC.put('deals', d); CC.render(); } });
+    CC.render();
+  };
+
+  function paydayPanel() {
+    const info = CC.paydayInfo && CC.paydayInfo();
+    if (!info) return '';
+    return `<section class="panel payday-p" aria-labelledby="pdH"><header class="ph"><h2 id="pdH">Next payday</h2><button type="button" class="ph-link" data-act="compTab" data-v="pay">Paychecks</button></header>
+      <div class="pd-d"><span class="pd-date">${E(CC.fmtDate(info.next, { weekday: 'short', month: 'short', day: 'numeric' }))}</span><span class="pd-in">${E(CC.inDays(info.daysTo))}</span></div>
+      <dl class="pd-l">
+        <div><dt>Expected so far</dt><dd class="money">${CC.money(info.pay.expected)}</dd></div>
+        ${info.pace ? `<div><dt>At your pace</dt><dd>${CC.money(info.pace, { cents: false })}</dd></div>` : ''}
+        ${info.pay.base > 0 ? `<div><dt>Salary share</dt><dd>${CC.money(info.pay.base)}</dd></div>` : ''}
+      </dl>
+      <p class="hint">Counts ${E(CC.fmtDate(info.pay.range.start))} to ${E(CC.fmtDate(info.pay.range.end))}.</p></section>`;
+  }
 
   function followUps() {
     const t = CC.ymd();
@@ -135,9 +221,14 @@
       const d = new Date();
       root.innerHTML = `
       <header class="vh"><div><h1>${greeting()}${pr.name ? ', ' + E(pr.name.split(' ')[0]) : ''}</h1>
-        <p class="sub">${E(d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}. ${E(CC.preset(pr.typeId).name)}, paid ${E(CC.periodWord(pr.comp.period))}ly.</p></div>
+        <p class="sub">${E(d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}. ${E(CC.preset(pr.typeId).name)}, paid ${E((CC.PAYFREQ.find(f => f.v === CC.paySched().freq) || CC.PAYFREQ[3]).l.replace(/ \(.*\)$/, '').toLowerCase())}.</p></div>
         <div class="vh-a"><button type="button" class="btn" data-act="newLead">${CC.icon('plus')}Lead</button><button type="button" class="btn primary" data-act="logSale">${CC.icon('plus')}Log a ${E(CC.lc(T.deal))}</button></div></header>
+      ${CC.installTip ? CC.installTip() : ''}
       <section class="panel instrument">${CC.gaugeHead(res, { projected: res.count && per.current ? res.projected : null })}<div class="gauge" id="gauge"></div>${CC.nextLine(res)}</section>
+      <div class="cols-2-1 top">
+        ${todayPanel()}
+        ${paydayPanel()}
+      </div>
       <div class="cols-2-1">
         <section class="panel grow"><header class="ph"><h2>${E(paceFinding(res))}</h2><a class="ph-link" href="#comp">See your statement</a></header><div class="fig pace" id="pace"></div></section>
         <section class="panel" aria-labelledby="ctrH"><header class="ph"><h2 id="ctrH">Today's numbers</h2></header><div id="ctrPanel">${counters()}</div></section>
