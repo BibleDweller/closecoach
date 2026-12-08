@@ -38,6 +38,7 @@
       <h3 class="h3">Salary and draw</h3>
       <div class="f4">
         ${CC.field('Base salary <span class="opt">per year, if any</span>', `<input data-c="base" id="pc-base" inputmode="decimal" value="${E(c.base || '')}" placeholder="None">`)}
+        ${CC.field('Salary per paycheck <span class="opt">exact amount, optional</span>', `<input data-c="paycheck" id="pc-check" inputmode="decimal" value="${E(c.paycheck || '')}" placeholder="From base">`)}
         <div class="field draw-q"><span class="lbl">Do you get a draw?</span><label class="check"><input type="checkbox" data-cb="hasDraw" id="pc-hasdraw"${c.hasDraw ? ' checked' : ''}><span>Yes, an advance against commission</span></label></div>
         ${c.hasDraw ? CC.field(`Draw <span class="opt">per ${word}</span>`, `<input data-c="draw" id="pc-draw" inputmode="decimal" value="${E(c.draw || '')}" placeholder="0">`) : ''}
       </div>

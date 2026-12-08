@@ -592,7 +592,26 @@ button.cd:hover{border-color:var(--ink2)}
 .cd.future{background:transparent;border-style:dashed;cursor:default}
 .cd.future .cd-n{color:#9a9da4}
 .cd.sel{box-shadow:inset 0 0 0 2px var(--ink)}
-.cd-p{position:absolute;right:6px;top:6px;font-size:13px;line-height:18px;padding:0 6px;border-radius:4px;background:var(--ink);color:#fff;font-weight:500}
+.cd-top{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%}
+.cd-p{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:700;line-height:1;flex:none}
+.cd.is-pay{border-color:var(--ink)}
+.cd .cd-v{font-size:17px;letter-spacing:-.01em;margin-top:auto}
+.cd.h1 .cd-v,.cd.h2 .cd-v,.cd.h3 .cd-v,.cd.h4 .cd-v{color:var(--accent-ink)}
+.cal{grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1fr)}
+.cal .ch:last-child{text-align:right}
+.key-p{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--ink);color:#fff;font-size:10px;font-weight:700;vertical-align:1px;margin-right:4px}
+.pnl .cd{min-height:84px}
+.pd-list{list-style:none;margin:0;padding:0}
+.pd-list li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--hair)}
+.pd-list li:first-child{border-top:0;padding-top:0}
+.pd-when{display:flex;flex-direction:column;gap:2px}
+.pd-when .muted{font-size:13px}
+.pd-amt{display:flex;flex-direction:column;font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.pd-tot{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pd-tot .muted{font-weight:400;font-size:13px;margin-right:4px}
+.salary-card{margin-bottom:18px}
+.sal-f{max-width:320px}
+@media (max-width:600px){.pd-list li{grid-template-columns:minmax(0,1fr) auto}.pd-amt{grid-column:1/-1;grid-row:2}.cal .ch:last-child{display:none}.cal{grid-template-columns:repeat(7,minmax(0,1fr))}.cal .cd.wk{display:none}}
 .cd.wk{cursor:default;background:var(--sunk);border-color:transparent}
 .cal-key{margin:12px 0 0}
 .day-list{list-style:none;margin:0;padding:0}

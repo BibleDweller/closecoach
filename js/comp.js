@@ -264,9 +264,17 @@
     let range = pp;
     if (p.lag) { const prev = CC.prevPayday(pp.payday); range = prev ? CC.payPeriodOf(prev) : pp; }
     const commission = CC.sumDays(CC.dailyEarnings(range.start, range.end));
-    const base = n(c.base) / ({ week: 52, biweek: 26, semimonth: 24, month: 12 }[p.freq] || 12);
+    const base = CC.perCheck();
     return { ...pp, range, commission, base, expected: base + commission };
   };
+  /* Salary for one paycheck: the exact amount you enter if you have one, else your yearly salary spread over the year */
+  CC.perCheck = () => {
+    const c = CC.state.profile.comp, p = CC.paySched();
+    if (n(c.paycheck) > 0) return n(c.paycheck);
+    return n(c.base) / ({ week: 52, biweek: 26, semimonth: 24, month: 12 }[p.freq] || 12);
+  };
+  /* Salary for the paydays that fall between two dates (inclusive) */
+  CC.salaryBetween = (from, to) => CC.perCheck() * CC.paydays(from, to).length;
 
   /* Ideas for where the next sale pays most, for the current goal period */
   const isExtra = p => /add-?on|accessor|warrant|protect/i.test((p && p.cat) || '');

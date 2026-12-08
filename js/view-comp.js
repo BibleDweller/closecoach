@@ -128,11 +128,13 @@
     const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
     const start = CC.ymd(first), end = CC.ymd(last), t = CC.ymd();
     const days = CC.dailyEarnings(start, end);
-    const paydays = new Set(CC.paydays(start, end));
+    const pds = CC.paydays(start, end);
+    const paydays = new Set(pds);
+    const checks = CC.state.paychecks || {};
     const vals = Object.values(days).map(e => e.amount);
     const max = Math.max(0, ...vals), total = vals.reduce((a, b) => a + b, 0);
     const selling = Object.keys(days).filter(k => days[k].amount > 0);
-    const bestKey = selling.sort((a, b) => days[b].amount - days[a].amount)[0];
+    const bestKey = selling.slice().sort((a, b) => days[b].amount - days[a].amount)[0];
     const label = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
     const lead = (first.getDay() + 6) % 7;
     const cells = [];
@@ -146,28 +148,54 @@
       const wsum = wk.reduce((s, k) => s + (k && days[k] ? days[k].amount : 0), 0);
       grid += wk.map(k => {
         if (!k) return '<div class="cd empty" aria-hidden="true"></div>';
-        const e = days[k], a = e ? e.amount : 0, dn = CC.parse(k).getDate();
-        const cls = `cd${heat(a)}${k === t ? ' today' : ''}${k > t ? ' future' : ''}${u.day === k ? ' sel' : ''}`;
-        const lbl = `${CC.fmtDate(k, { weekday: 'long', month: 'long', day: 'numeric' })}: ${a ? CC.money(a) : 'nothing'} earned${paydays.has(k) ? ', payday' : ''}`;
-        return `<button type="button" class="${cls}" data-act="calDay" data-d="${k}" aria-label="${E(lbl)}" aria-pressed="${u.day === k}"><span class="cd-n">${dn}</span>${a ? `<span class="cd-v">${CC.money(a, { compact: true, cents: false })}</span>` : ''}${paydays.has(k) ? '<span class="cd-p">Payday</span>' : ''}</button>`;
-      }).join('') + `<div class="cd wk"><span class="cd-n">Week</span>${wsum ? `<span class="cd-v">${CC.money(wsum, { compact: true, cents: false })}</span>` : `<span class="cd-z">${CC.money(0)}</span>`}</div>`;
+        const a = days[k] ? days[k].amount : 0, dn = CC.parse(k).getDate();
+        const pay = paydays.has(k);
+        const cls = `cd${heat(a)}${k === t ? ' today' : ''}${k > t ? ' future' : ''}${u.day === k ? ' sel' : ''}${pay ? ' is-pay' : ''}`;
+        const lbl = `${CC.fmtDate(k, { weekday: 'long', month: 'long', day: 'numeric' })}: ${a ? CC.money(a) + ' in commission' : 'no commission'}${pay ? ', payday' : ''}`;
+        return `<button type="button" class="${cls}" data-act="calDay" data-d="${k}" aria-label="${E(lbl)}" aria-pressed="${u.day === k}">
+          <span class="cd-top"><span class="cd-n">${dn}</span>${pay ? '<span class="cd-p" aria-hidden="true" title="Payday">$</span>' : ''}</span>
+          <span class="cd-v">${a ? CC.money(a, { cents: false }) : '<span class="cd-z">–</span>'}</span></button>`;
+      }).join('') + `<div class="cd wk"><span class="cd-n">Week</span><span class="cd-v">${wsum ? CC.money(wsum, { cents: false }) : '<span class="cd-z">–</span>'}</span></div>`;
     }
     const sel = u.day && u.day >= start && u.day <= end ? u.day : null;
     const se = sel && days[sel];
+    const salary = CC.salaryBetween(start, end);
+    /* Each payday this month: what it covers, commission, salary, and what was actually paid */
+    const pdRows = pds.map(d => {
+      const pp = CC.payFor(CC.payPeriodOf(d)), rec = checks['pc-' + d];
+      const actual = rec && rec.actual !== '' && rec.actual != null ? CC.n(rec.actual) : null;
+      const future = d > t;
+      return `<li><span class="pd-when"><b>${E(CC.fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' }))}</b><span class="muted">covers ${E(CC.fmtDate(pp.range.start))} to ${E(CC.fmtDate(pp.range.end))}</span></span>
+        <span class="pd-amt"><span>${CC.money(pp.commission, { cents: false })} commission</span>${pp.base > 0 ? `<span>${CC.money(pp.base, { cents: false })} salary</span>` : ''}</span>
+        <span class="pd-tot">${future || actual == null ? `<span class="muted">${future ? 'Expected' : 'Not entered'}</span> ${CC.money(pp.expected, { cents: false })}` : `Paid ${CC.money(actual, { cents: false })}`}</span></li>`;
+    }).join('');
+    const nextPay = CC.nextPayday(t);
+    const nextInfo = nextPay && CC.payFor(CC.payPeriodOf(nextPay));
     return `<div class="period-nav"><button type="button" class="icon-btn" data-act="calMonth" data-d="-1" aria-label="Previous month">${CC.icon('left')}</button><h2>${E(label)}</h2><button type="button" class="icon-btn" data-act="calMonth" data-d="1" aria-label="Next month" ${u.cal >= 0 ? 'disabled' : ''}>${CC.icon('right')}</button>${u.cal ? '<button type="button" class="link-btn" data-act="calNow">Back to this month</button>' : ''}</div>
-      <section class="panel">
+      <section class="panel pnl">
         <div class="readouts cal-ro">
-          <div class="ro big"><span class="ro-l">Earned in ${E(label)}</span><span class="ro-v">${CC.money(total)}</span></div>
-          <div class="ro"><span class="ro-l">Best day</span><span class="ro-v sm">${bestKey ? `${CC.money(days[bestKey].amount)}, ${E(CC.fmtDate(bestKey))}` : 'None yet'}</span></div>
+          <div class="ro big"><span class="ro-l">Commission in ${E(label)}</span><span class="ro-v">${CC.money(total)}</span></div>
+          <div class="ro"><span class="ro-l">Salary on paydays</span><span class="ro-v sm">${salary > 0 ? CC.money(salary, { cents: false }) : 'None'}</span></div>
+          <div class="ro"><span class="ro-l">Best day</span><span class="ro-v sm">${bestKey ? `${CC.money(days[bestKey].amount, { cents: false })}, ${E(CC.fmtDate(bestKey))}` : 'None yet'}</span></div>
           <div class="ro"><span class="ro-l">Days with sales</span><span class="ro-v sm">${selling.length}</span></div>
-          <div class="ro"><span class="ro-l">Average on those days</span><span class="ro-v sm">${selling.length ? CC.money(total / selling.length) : '–'}</span></div>
+          <div class="ro"><span class="ro-l">Average on those days</span><span class="ro-v sm">${selling.length ? CC.money(total / selling.length, { cents: false }) : '–'}</span></div>
         </div>
-        <div class="cal" role="group" aria-label="Earnings by day, ${E(label)}">
-          ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', ''].map(d => `<div class="ch">${d}</div>`).join('')}
+        <div class="cal" role="group" aria-label="Commission by day, ${E(label)}">
+          ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Week'].map(d => `<div class="ch">${d}</div>`).join('')}
           ${grid}
         </div>
-        <p class="hint cal-key">Each day shows the commission, spiffs and bonuses it earned. Salary is not included.</p>
+        <p class="hint cal-key"><span class="key-p" aria-hidden="true">$</span> Payday. Each day shows the commission you earned that day. Salary is paid separately and counted on paydays.</p>
       </section>
+      <div class="cols-2-1 top">
+        <section class="panel" aria-labelledby="pdlH"><header class="ph"><h2 id="pdlH">Paydays this month</h2><a class="ph-link" href="#comp" data-act="compTab" data-v="pay">Enter paychecks</a></header>
+          ${pds.length ? `<ul class="pd-list">${pdRows}</ul>` : '<p class="empty-s">No paydays fall in this month.</p>'}
+        </section>
+        <section class="panel" aria-labelledby="nxH"><header class="ph"><h2 id="nxH">Next payday</h2></header>
+          ${nextInfo ? `<div class="pd-d"><span class="pd-date">${E(CC.fmtDate(nextPay, { weekday: 'short', month: 'short', day: 'numeric' }))}</span><span class="pd-in">${E(CC.inDays(CC.daysBetween(t, nextPay)))}</span></div>
+          <dl class="pd-l"><div><dt>Commission so far</dt><dd class="money">${CC.money(nextInfo.commission, { cents: false })}</dd></div>${nextInfo.base > 0 ? `<div><dt>Salary</dt><dd>${CC.money(nextInfo.base, { cents: false })}</dd></div>` : ''}<div><dt>Expected</dt><dd>${CC.money(nextInfo.expected, { cents: false })}</dd></div></dl>
+          <p class="hint">Covers ${E(CC.fmtDate(nextInfo.range.start))} to ${E(CC.fmtDate(nextInfo.range.end))}.</p>` : '<p class="empty-s">Set how often you are paid in Your plan to see paydays here.</p>'}
+        </section>
+      </div>
       ${sel ? `<section class="panel" aria-live="polite"><header class="ph"><h2>${E(CC.fmtDate(sel, { weekday: 'long', month: 'long', day: 'numeric' }))}</h2><span class="ph-meta">${se ? CC.money(se.amount) : '$0'}</span></header>
         ${se ? `<ul class="day-list">${se.items.map(i => i.bonus
           ? `<li><span>Bonus reached</span><b>${CC.money(i.pay)}</b></li>`
@@ -192,7 +220,11 @@
         <td class="num">${future ? '<span class="muted">Not paid yet</span>' : `<label class="vh-only" for="pc-${pp.payday}">Paid on ${E(CC.fmtDate(pp.payday))}</label><input class="pc-in" id="pc-${pp.payday}" data-pay="${pp.payday}" inputmode="decimal" placeholder="Amount" value="${actual == null ? '' : E(actual)}">`}</td>
         <td class="num pc-diff">${dTxt}</td></tr>`;
     }).join('');
-    return `${info ? `<section class="panel payday-card">
+    const check = CC.perCheck ? (CC.state.profile.comp.paycheck || '') : '';
+    const salaryCard = `<section class="panel salary-card"><header class="ph"><h2>Your paycheck</h2><a class="ph-link" href="#profile">Pay schedule</a></header>
+        <p class="hint">If you get a base check, type exactly what it is. CloseCoach adds it to every payday and checks it against what you're paid below.</p>
+        <label class="field sal-f"><span class="lbl">Salary per paycheck <span class="opt">${E(freq)}</span></span><input id="pay-check" inputmode="decimal" value="${E(check)}" placeholder="None"></label></section>`;
+    return `${salaryCard}${info ? `<section class="panel payday-card">
         <div class="readouts">
           <div class="ro big"><span class="ro-l">Next payday, ${E(CC.fmtDate(info.next, { weekday: 'long', month: 'short', day: 'numeric' }))}</span><span class="ro-v">${CC.money(info.pay.expected)}</span><span class="ro-x">expected so far, ${E(CC.inDays(info.daysTo))}</span></div>
           ${info.pace ? `<div class="ro"><span class="ro-l">At your pace</span><span class="ro-v sm">${CC.money(info.pace, { cents: false })}</span></div>` : ''}
@@ -216,6 +248,8 @@
       if (u.tab === 'calendar') { root.innerHTML = top + calendarTab(pr, u); return; }
       if (u.tab === 'pay') {
         root.innerHTML = top + payTab(pr, T);
+        const pc = root.querySelector('#pay-check');
+        if (pc) pc.addEventListener('change', () => { CC.state.profile.comp.paycheck = CC.n(pc.value); CC.saveProfile(); CC.render(); });
         root.querySelectorAll('.pc-in').forEach(inp => {
           inp.addEventListener('change', () => {
             const id = 'pc-' + inp.dataset.pay, v = inp.value.trim();
