@@ -688,6 +688,29 @@ details.more>.field+.field,details.more>.f2+.field,details.more>.f3+.field{margi
 .cv-scroll{flex:1;overflow-y:auto;padding:clamp(14px,4vw,48px) clamp(10px,3vw,24px) calc(32px + env(safe-area-inset-bottom,0px))}
 .cv-paper{max-width:780px;margin:0 auto;font-size:15px}
 
+/* ---------- scan a comp sheet ---------- */
+.btn-row.tight{margin-top:6px}
+.scan-pick{position:relative;cursor:pointer}
+.scan-pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.scan-in{display:grid;gap:10px;justify-items:start}
+.scan-busy{display:grid;justify-items:center;gap:14px;padding:36px 12px;color:var(--ink2);text-align:center}
+.scan-none{padding:24px 0;text-align:center;display:grid;gap:8px}
+.scan-head,.scan-row{display:grid;grid-template-columns:28px minmax(0,2fr) minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:8px;align-items:center}
+.scan-head{font-size:13px;color:var(--muted);margin-bottom:4px}
+.scan-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.scan-row{padding:8px 0;border-top:1px solid var(--hair)}
+.scan-row.weak input[data-k=name],.scan-row.weak input[data-k=rate]{border-color:var(--accent-ink)}
+.scan-row select,.scan-row input:not([type=checkbox]){height:38px;font-size:15px}
+.scan-inc{display:flex;justify-content:center}
+.scan-raw{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){
+  .scan-head{display:none}
+  .scan-row{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);padding:10px;border:1px solid var(--hair);border-radius:10px}
+  .scan-row input[data-k=name]{grid-column:2/4}
+  .scan-row .scan-raw{grid-column:2/-1}
+  .scan-row select[data-k=cat]{grid-column:2}
+}
+
 /* ---------- sign in ---------- */
 body.gate .side,body.gate .tabbar{display:none!important}
 body.gate .app{grid-template-columns:minmax(0,1fr)}

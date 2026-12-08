@@ -107,7 +107,7 @@
         <p class="hint">Add every kind of sale you make, including add-ons and accessories. "Over redline" pays you everything above a base price per unit, as solar reps are often paid. "You keep" is your split after the house.</p>
         <datalist id="catList"><option value="Product"><option value="Add-on"><option value="Accessory"><option value="Service"></datalist>
         <div id="prods">${c.products.map(prodRow).join('')}</div>
-        <button type="button" class="btn sm" id="addProd">${CC.icon('plus')}Add a product</button>
+        <div class="btn-row tight"><button type="button" class="btn sm" id="addProd">${CC.icon('plus')}Add a product</button><button type="button" class="btn sm" data-act="scanSheet" data-target="plan">${CC.icon('copy')}Scan a comp sheet</button></div>
         <label class="check gap-t"><input type="checkbox" data-pr="tally" id="pf-tally"${pr.tally ? ' checked' : ''}><span>Show the quick tally on Today, so each ${E(CC.lc(T.deal))} is one tap</span></label>
         <div class="f2 rules">
           <div><h3 class="h3">Accelerators</h3><p class="hint">Higher pay once you pass a share of your ${E(CC.lc(T.quota))}. Applies to the part of each sale above the line.</p>
@@ -316,7 +316,7 @@
                 <button type="button" class="icon-btn sm" data-onbrm="${i}" aria-label="Remove ${E(p.name || 'product')}"${c.products.length < 2 ? ' disabled' : ''}>${CC.icon('x')}</button>
               </div>`).join('')}
             </div>
-            <button type="button" class="btn sm" id="onbAdd">${CC.icon('plus')}Add another product</button>
+            <div class="btn-row tight"><button type="button" class="btn sm" id="onbAdd">${CC.icon('plus')}Add another product</button><button type="button" class="btn sm" data-act="scanSheet" data-target="draft">${CC.icon('copy')}Scan a comp sheet</button></div>
             ${planFields(c, T)}
             <div class="row-end"><button type="submit" class="btn primary">Continue</button></div>
           </form></div>`;
