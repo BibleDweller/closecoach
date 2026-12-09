@@ -111,10 +111,11 @@
       ${dp.per.kind !== 'year' ? `<div class="dt"><span class="dt-v">${E(lbl(dp.today))}</span><span class="dt-of">of ${E(lbl(dp.target))} in commission today</span></div>
       <div class="dt-bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Daily target"><span style="width:${pct.toFixed(1)}%"></span></div>
       <p class="hint">${E(note)}</p>` : ''}
-      ${pr.tally ? tally(dp) : `<p class="hint">Turn on the quick tally in Your plan to log each ${E(CC.lc(T.deal))} with one tap.</p>`}
+      ${pr.tally ? `<button type="button" class="btn primary wide" data-act="goTally">${CC.icon('plus')}Log a sale</button>` : ''}
     </section>`;
   }
 
+  CC.tallyPanel = dp => tally(dp);
   function tally(dp) {
     const pr = CC.state.profile, T = CC.T();
     const ps = (pr.comp.products || []).filter(p => p.name);

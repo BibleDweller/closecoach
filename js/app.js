@@ -2,7 +2,7 @@
 (function () {
   const CC = window.CC, E = CC.esc;
   const ROUTES = ['today', 'leads', 'sales', 'quotes', 'comp', 'drills', 'notes', 'profile'];
-  const TITLES = { today: 'Today', leads: 'Leads', sales: 'Sales', quotes: 'Quotes', comp: 'Comp', drills: 'Drills', notes: 'Notes', profile: 'Your plan' };
+  const TITLES = { today: 'Today', leads: 'Leads', sales: 'Sales', quotes: 'Quotes', comp: 'Pay', drills: 'Drills', notes: 'Notes', profile: 'Your plan' };
   CC.MARK = document.querySelector('.brand .mark').outerHTML;
 
   CC.closeModals = () => { document.querySelectorAll('.scrim [data-x]').forEach(b => b.click()); document.querySelectorAll('.pop').forEach(p => p.remove()); };
@@ -21,11 +21,13 @@
     document.body.classList.remove('onboarding');
     let v = location.hash.slice(1);
     if (!ROUTES.includes(v)) v = 'today';
+    // Leads and Quotes now live inside Sales. Old links still work and open the matching tab.
+    if (v === 'leads' || v === 'quotes') { CC.ui.salesHub = v; v = 'sales'; }
     const changed = v !== lastView;
     lastView = v; CC.current = v;
     document.querySelectorAll('[data-v]').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const more = document.querySelector('[data-act=moreTabs]');
-    if (more) more.classList.toggle('cur', ['quotes', 'notes', 'profile'].includes(v));
+    if (more) more.classList.toggle('cur', ['drills', 'notes', 'profile'].includes(v));
     document.body.dataset.view = v;
     try { CC.views[v].render(root); }
     catch (e) {
@@ -72,7 +74,7 @@
     if (c && c.on && c.user) extra.push({ label: 'Sign out', icon: 'left', run: () => c.signOut() });
     else if (c && c.on && CC.store.guest) extra.push({ label: 'Sign in to sync', icon: 'profile', run: () => CC.act.cloudJoin() });
     CC.menu(el, [
-      { label: 'Quotes', icon: 'quotes', run: () => go('quotes') },
+      { label: 'Drills', icon: 'drills', run: () => go('drills') },
       { label: 'Notes', icon: 'notes', run: () => go('notes') },
       { label: 'Your plan', icon: 'profile', run: () => go('profile') },
       ...(extra.length ? ['-', ...extra] : [])

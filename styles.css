@@ -1,11 +1,11 @@
 /* VOICE   a work tool for commissioned reps: exact, calm, quick to read between doors and calls
    IDEA    a precision instrument. Quota is a machined scale with a pointer; the pay statement and the quote are real printed documents
    PICTURE the quota scale: accelerator bands, bonus marks and an orange pointer at your attainment; what-if moves a ghost pointer
-   COLOUR  aluminium #e9eaec ground, white work surfaces, graphite ink #17181b, orange #ff4f00 for the pointer and your money only
+   COLOUR  aluminium #F4F5F7 ground, white work surfaces, graphite ink #1B2430, orange #2F5D7C for the pointer and your money only
    TYPE    Geist 600 for titles and figures, Geist 400/500 for everything else, tabular figures in columns
    LAYOUT  instrument rail on the left, the working thing first on every screen; phones get bottom tabs and one column */
 
-:root{color-scheme:light;--ground:#e9eaec;--ground2:#dfe0e3;--panel:#fff;--sunk:#f3f4f5;--ink:#17181b;--ink2:#3d4046;--muted:#686b72;--line:#c9ccd2;--hair:#e1e2e5;--accent:#ff4f00;--accent-ink:#b23700;--accent-wash:#fff0e7;--danger:#b42318;--side:236px;--r:12px}
+:root{color-scheme:light;--ground:#F4F5F7;--ground2:#E9EBEE;--panel:#fff;--sunk:#F6F7F9;--ink:#1B2430;--ink2:#3A4450;--muted:#6B7480;--line:#D5DAE1;--hair:#E3E6EB;--accent:#2F5D7C;--accent-ink:#244A63;--accent-wash:#E8EFF4;--danger:#b42318;--side:236px;--r:12px}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px;-webkit-text-size-adjust:100%}
 html,body{height:100%}
@@ -22,7 +22,7 @@ img,svg{max-width:100%}
 .muted{color:var(--muted)}
 .vh-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-::selection{background:#ffd9c4}
+::selection{background:#C9DCE8}
 
 /* ---------- shell ---------- */
 .app{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100%}
@@ -221,8 +221,8 @@ input,select{height:42px;padding:0 12px}
 select{padding-right:30px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23686b72' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
 textarea{padding:10px 12px;line-height:1.5;resize:vertical}
 input:hover,select:hover,textarea:hover{border-color:#a9adb4}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(255,79,0,.16)}
-input[aria-invalid=true]{border-color:var(--accent-ink);box-shadow:0 0 0 3px rgba(255,79,0,.16)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(47,93,124,.16)}
+input[aria-invalid=true]{border-color:var(--accent-ink);box-shadow:0 0 0 3px rgba(47,93,124,.16)}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;padding:0;accent-color:var(--ink)}
 input[type=range]{height:28px;padding:0;border:0;background:none;accent-color:var(--ink)}
 input[type=search]::-webkit-search-cancel-button{cursor:pointer}
@@ -585,7 +585,7 @@ button.cd:hover{border-color:var(--ink2)}
 .cd-n{font-size:13px;color:var(--muted)}
 .cd-v{font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.2}
 .cd-z{font-size:14px;color:var(--muted)}
-.cd.h1{background:#fff5ee}.cd.h2{background:#ffe6d6;border-color:#ffd6bd}.cd.h3{background:#ffcaa8;border-color:#ffb88c}.cd.h4{background:#ff9f66;border-color:#ff8a45}
+.cd.h1{background:#eef3f7}.cd.h2{background:#dbe7ef;border-color:#c6d9e6}.cd.h3{background:#b2cadb;border-color:#9ebcd2}.cd.h4{background:#8aaec7;border-color:#7aa0bb}
 .cd.h4 .cd-n{color:var(--ink2)}
 .cd.today{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .cd.today .cd-n{color:var(--ink);font-weight:600}
@@ -759,7 +759,7 @@ body.gate .main{max-width:none}
 #toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:130;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(560px,calc(100% - 32px));pointer-events:none}
 .toast{display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:10px;background:var(--ink);color:#fff;font-size:14.5px;box-shadow:0 12px 30px -10px rgba(23,24,27,.5);pointer-events:auto;animation:tin .18s ease-out}
 .toast.out{opacity:0;transition:opacity .2s}
-.toast-btn{border:0;background:none;color:#ffb48f;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+.toast-btn{border:0;background:none;color:#A9CCE2;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
 @keyframes tin{from{opacity:0;transform:translateY(6px)}}
 
 /* ---------- responsive ---------- */
@@ -924,3 +924,10 @@ body.gate .main{max-width:none}
   .q-edit{display:block}
   .paper{border:0;box-shadow:none;padding:0}
 }
+
+/* ---------- sales hub: log sales, leads, quotes, deals ---------- */
+.hub{display:flex;gap:4px;margin:0 0 18px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--sunk);overflow-x:auto;scrollbar-width:none}
+.hub::-webkit-scrollbar{display:none}
+.hub button{flex:1 0 auto;height:38px;padding:0 14px;border:0;border-radius:9px;background:none;color:var(--ink2);font-size:14.5px;font-weight:550;cursor:pointer;white-space:nowrap}
+.hub button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(27,36,48,.08),0 0 0 1px var(--hair)}
+@media (max-width:640px){.hub button{font-size:14px;padding:0 10px}}

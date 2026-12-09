@@ -242,7 +242,7 @@
       const pr = CC.state.profile, T = CC.T(), u = CC.ui.comp;
       const sched = CC.paySched();
       const freq = (CC.PAYFREQ.find(f => f.v === sched.freq) || CC.PAYFREQ[3]).l.replace(/ \(.*\)$/, '').toLowerCase();
-      const top = `<header class="vh"><div><h1>Comp</h1><p class="sub">${E(CC.preset(pr.typeId).name)}, ${E(CC.lc(T.quota))} ${E(CC.basisLabel(pr.comp.basis, CC.n(pr.comp.quota)))} a ${E(CC.periodWord(pr.comp.period))}, paid ${E(freq)}.</p></div>
+      const top = `<header class="vh"><div><h1>Pay</h1><p class="sub">${E(CC.preset(pr.typeId).name)}, ${E(CC.lc(T.quota))} ${E(CC.basisLabel(pr.comp.basis, CC.n(pr.comp.quota)))} a ${E(CC.periodWord(pr.comp.period))}, paid ${E(freq)}.</p></div>
         <div class="vh-a"><div class="seg sm" role="tablist" aria-label="Comp views">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${u.tab === k}" class="${u.tab === k ? 'on' : ''}" data-act="compTab" data-v="${k}">${l}</button>`).join('')}</div>
         <a class="btn" href="#profile">Edit your plan</a></div></header>`;
       if (u.tab === 'calendar') { root.innerHTML = top + calendarTab(pr, u); return; }

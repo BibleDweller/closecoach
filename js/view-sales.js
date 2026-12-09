@@ -77,20 +77,40 @@
       ${lost.length ? `<section class="panel"><header class="ph"><h2>Lost in ${E(per.label)}</h2></header><ul class="rows">${lost.map(d => `<li><button type="button" class="row-main" data-act="openDeal" data-id="${E(d.id)}"><span class="r-t">${E(d.name)}</span><span class="r-s">${E(d.lostReason || 'No reason noted')}</span></button><span class="r-pay muted">${CC.money(d.value)}</span></li>`).join('')}</ul></section>` : ''}`;
   }
 
+  /* Sales is one place with four tabs: log sales, leads, quotes and the deal pipeline. */
+  const HUB = [['tally', 'Log sales'], ['leads', 'Leads'], ['quotes', 'Quotes'], ['deals', 'Pipeline']];
   CC.views.sales = {
     render(root) {
-      const T = CC.T(), u = CC.ui.sales;
-      const open = CC.openDeals();
-      const openVal = open.reduce((s, d) => s + CC.n(d.value), 0);
-      const openPay = open.reduce((s, d) => s + CC.baseComm(d), 0);
-      root.innerHTML = `
-      <header class="vh"><div><h1>${E(T.deals)}</h1><p class="sub">${CC.plural(open.length, 'open ' + CC.lc(T.deal))} worth ${CC.money(openVal)}, about ${CC.money(openPay)} to you if they all close.</p></div>
-        <div class="vh-a"><div class="seg sm" role="tablist"><button type="button" role="tab" aria-selected="${u.mode === 'board'}" class="${u.mode === 'board' ? 'on' : ''}" data-act="salesMode" data-v="board">Pipeline</button><button type="button" role="tab" aria-selected="${u.mode === 'closed'}" class="${u.mode === 'closed' ? 'on' : ''}" data-act="salesMode" data-v="closed">Closed</button></div>
-        <button type="button" class="btn primary" data-act="newDeal">${CC.icon('plus')}New ${E(CC.lc(T.deal))}</button></div></header>
-      ${u.mode === 'board' ? board() : closed()}`;
-      if (u.mode === 'board') { bindDnD(root); edgeFade(root.querySelector('#board')); }
+      const hub = CC.ui.salesHub || 'tally';
+      root.innerHTML = `<nav class="hub" role="tablist" aria-label="Sales tools">${HUB.map(([v, l]) => `<button type="button" role="tab" aria-selected="${hub === v}" class="${hub === v ? 'on' : ''}" data-act="salesHub" data-v="${v}">${E(l)}</button>`).join('')}</nav><div id="hubBody"></div>`;
+      const body = root.querySelector('#hubBody');
+      if (hub === 'tally') return tallyPage(body);
+      if (hub === 'leads') return CC.views.leads.render(body);
+      if (hub === 'quotes') return CC.views.quotes.render(body);
+      return dealsPage(body);
     }
   };
+
+  CC.act.salesHub = el => { CC.ui.salesHub = el.dataset.v; CC.render(); };
+  CC.act.goTally = () => { CC.ui.salesHub = 'tally'; if (location.hash !== '#sales') location.hash = 'sales'; else CC.render(); };
+
+  function tallyPage(body) {
+    const pr = CC.state.profile;
+    body.innerHTML = `${pr.tally ? CC.tallyPanel(CC.dailyPlan()) : `<p class="hint">Turn on the quick tally in Your plan to log each sale with one tap.</p>`}`;
+  }
+
+  function dealsPage(root) {
+    const T = CC.T(), u = CC.ui.sales;
+    const open = CC.openDeals();
+    const openVal = open.reduce((s, d) => s + CC.n(d.value), 0);
+    const openPay = open.reduce((s, d) => s + CC.baseComm(d), 0);
+    root.innerHTML = `
+    <header class="vh"><div><h1>Pipeline</h1><p class="sub">${CC.plural(open.length, 'open ' + CC.lc(T.deal))} worth ${CC.money(openVal)}, about ${CC.money(openPay)} to you if they all close.</p></div>
+      <div class="vh-a"><div class="seg sm" role="tablist"><button type="button" role="tab" aria-selected="${u.mode === 'board'}" class="${u.mode === 'board' ? 'on' : ''}" data-act="salesMode" data-v="board">Pipeline</button><button type="button" role="tab" aria-selected="${u.mode === 'closed'}" class="${u.mode === 'closed' ? 'on' : ''}" data-act="salesMode" data-v="closed">Closed</button></div>
+      <button type="button" class="btn primary" data-act="newDeal">${CC.icon('plus')}New ${E(CC.lc(T.deal))}</button></div></header>
+    ${u.mode === 'board' ? board() : closed()}`;
+    if (u.mode === 'board') { bindDnD(root); edgeFade(root.querySelector('#board')); }
+  }
 
   /* Fade the board's edge while more columns sit off screen */
   function edgeFade(b) {
