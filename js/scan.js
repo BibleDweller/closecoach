@@ -82,6 +82,31 @@
     return c;
   }
 
+  /* Ask Claude to read the sheet. Returns rows already shaped like the review table, or throws err.code. */
+  async function readWithClaude(file) {
+    const canvas = await toCanvas(file);
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.88));
+    if (!blob) throw { code: 'photo' };
+    const data = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1] || '');
+      r.onerror = () => rej(r.error);
+      r.readAsDataURL(blob);
+    });
+    let resp;
+    try {
+      resp = await fetch('/api/read-sheet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: data, media_type: 'image/jpeg' }) });
+    } catch { throw { code: 'offline' }; }
+    const body = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw { code: body.error || 'failed', status: resp.status };
+    return (body.rows || []).map(r => ({
+      name: r.name, cat: r.category || '', pay: r.pay || 'flat',
+      rate: r.commission == null ? 0 : r.commission,
+      price: r.customer_price == null ? 0 : r.customer_price,
+      raw: r.note || '', ok: !!r.name && r.commission != null
+    }));
+  }
+
   async function readPhoto(file, progress) {
     const T = await loadReader();
     const canvas = await toCanvas(file);
@@ -133,11 +158,11 @@
   CC.scanSheet = (comp, done) => {
     const m = CC.modal({
       title: 'Scan a comp sheet', size: 'wide',
-      sub: 'Take a clear photo of your pay table, flat and in good light. It is read on this phone and never uploaded.',
+      sub: 'Take a clear photo of your pay table, flat and in good light. Claude reads the photo to find your products. The app does not keep it.',
       body: `<div class="scan-in" id="scanIn"><div class="btn-row tight">
           <label class="btn primary scan-pick">${CC.icon('copy')}Take a photo<input type="file" accept="image/*" capture="environment" id="scanCam"></label>
           <label class="btn scan-pick">${CC.icon('copy')}Choose a photo<input type="file" accept="image/*" id="scanFile"></label></div>
-        <p class="hint">The first time, the text reader downloads with the app (about 10 MB) and is kept for next time.</p></div>
+        <p class="hint">Rows are never added until you tick them and press a button below.</p></div>
         <div id="scanOut" aria-live="polite"></div>`,
       actions: [
         { label: 'Cancel', kind: 'ghost' },
@@ -152,15 +177,27 @@
       const out = m.q('#scanOut'), inn = m.q('#scanIn');
       inn.hidden = true;
       out.innerHTML = `<div class="scan-busy"><div class="boot-dial"></div><p id="scanMsg">Reading the photo…</p></div>`;
+      let rows = null, note = '';
       try {
-        const text = await readPhoto(f, pct => { const p = m.q('#scanMsg'); if (p) p.textContent = `Reading the photo… ${pct}%`; });
-        const rows = CC.parseSheet(text);
-        out.innerHTML = reviewHTML(rows);
-        m.root.querySelector('.sheet-b').scrollTop = 0;
-      } catch (e) {
-        inn.hidden = false;
-        out.innerHTML = `<p class="gate-err">The photo could not be read. Check your connection once so the reader can download, then try again, or add products by hand.</p>`;
+        rows = await readWithClaude(f);
+      } catch (err) {
+        if (err.code === 'photo' || err.code === 'too_big' || err.code === 'refused') {
+          inn.hidden = false;
+          out.innerHTML = `<p class="gate-err">${err.code === 'too_big' ? 'That photo is too large. Try a closer shot of the sheet.' : err.code === 'refused' ? 'The reader could not use that photo. Try another one, or add products by hand.' : 'That photo could not be opened. Try another one.'}</p>`;
+          return;
+        }
+        // The AI reader is unavailable, so read on this phone instead.
+        try {
+          rows = CC.parseSheet(await readPhoto(f, pct => { const p = m.q('#scanMsg'); if (p) p.textContent = `Reading the photo… ${pct}%`; }));
+          note = `<p class="hint">Read on this phone without AI, so check the rows closely.</p>`;
+        } catch (e2) {
+          inn.hidden = false;
+          out.innerHTML = `<p class="gate-err">The photo could not be read. Check your connection once, then try again, or add products by hand.</p>`;
+          return;
+        }
       }
+      out.innerHTML = note + reviewHTML(rows);
+      m.root.querySelector('.sheet-b').scrollTop = 0;
     });
     pick('#scanFile'); pick('#scanCam');
     setTimeout(() => { const b = m.q('.scan-pick'); if (b) b.focus(); }, 0);
